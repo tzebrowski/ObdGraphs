@@ -34,6 +34,7 @@ internal class QueryStrategyOrchestrator :
         QueryStrategyType.ROUTINES_QUERY to RoutinesQueryStrategy(),
         QueryStrategyType.TRIP_INFO_QUERY to TripInfoQueryStrategy(),
         QueryStrategyType.PERFORMANCE_QUERY to PerformanceQueryStrategy(),
+        QueryStrategyType.EXTENSION_QUERY to ExtensionQueryStrategy(),
         QueryStrategyType.READINESS_QUERY to ReadinessQueryStrategy()
     )
 

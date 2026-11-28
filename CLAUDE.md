@@ -188,6 +188,17 @@ gives the timestamped jar name; a CI run started before that timestamp cannot se
 * `TripInfoMetrics.grid()` takes base columns/rows so Performance shares it; `drawHiddenCount` is non-private for the same reason.
 * AA label splitting is controlled by `pref.aa.trip_info.break_label` (default `true`), independent of Giulia virtual screens. Phone Trip Info always splits (`TripInfoSettings`).
 
+### Screen extensions (spec `doc/specs/screen-extensions.md`)
+
+* Screens from other modules register via ServiceLoader (`ScreenExtension`, ids ≥ 100, 222/223 reserved for AA
+  routines/DTC). Wiring is generic: `nav_extension` + runtime menu items, `EXTENSION_QUERY`, `ExtensionScreenBehavior`;
+  never add an extension's name or ids to this repo.
+* Modules come in via the Gradle property `obdgraphs.private.dir` (`settings.gradle`). **`local.properties` is
+  tracked here despite `.gitignore`**: never put that path (or anything private) in it; use `~/.gradle/gradle.properties`.
+* Extension renderers use `api/ScreenChrome` (the drawer base classes stay `internal`).
+* `SurfaceRendererFragment`'s screen/settings are overridable properties and `renderingThread` is lazy: an
+  extension fragment learns its screen only from its arguments, after construction.
+
 ### Performance screen (AA + phone)
 * `renderer/performance/PerformanceSurfaceRenderer.kt` wraps settings in the internal `PerformanceScreenSettings` delegate (same name as the `api.PerformanceScreenSettings` data class — mind the imports). Its top grid reuses `TripInfoDrawer.drawMetric`; gauges use the gauge drawer.
 * AA label splitting is controlled by `pref.aa.performance.break_label` (default `true`) via that delegate. Phone Performance always splits (`PerformanceSettings`).

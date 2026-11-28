@@ -51,6 +51,7 @@ import org.obd.graphs.profile.PROFILE_RESET_EVENT
 import org.obd.graphs.registerReceiver
 import org.obd.graphs.renderer.api.Fps
 import org.obd.graphs.renderer.api.Identity
+import org.obd.graphs.renderer.api.ScreenExtensions
 import org.obd.graphs.renderer.api.SurfaceRendererType
 import org.obd.graphs.screen.behaviour.ScreenBehaviorController
 
@@ -100,7 +101,8 @@ internal class SurfaceRendererScreen(
             SurfaceRendererType.DRAG_RACING to settings,
             SurfaceRendererType.PERFORMANCE to settings
         ),
-        fps
+        fps,
+        extensionSettings = settings
     )
 
     private val surfaceRendererController = SurfaceRendererController(
@@ -192,7 +194,7 @@ internal class SurfaceRendererScreen(
 
     fun switchSurfaceRenderer(newScreenId: Identity) {
         this.screenId = newScreenId
-        if (newScreenId is SurfaceRendererType) {
+        if (isSurfaceRendererScreen(newScreenId)) {
             if (Log.isLoggable(LOG_TAG, Log.DEBUG)) {
                 Log.d(LOG_TAG, "[${Thread.currentThread()}] Switch to new surface renderer screen: ${this.screenId} and updating query...")
             }
@@ -223,7 +225,8 @@ internal class SurfaceRendererScreen(
         }
     }
 
-    fun isSurfaceRendererScreen(identity: Identity) = identity is SurfaceRendererType
+    fun isSurfaceRendererScreen(identity: Identity) =
+        identity is SurfaceRendererType || ScreenExtensions.find(identity) != null
 
     override fun getFeatureDescription(): List<FeatureDescription> =
         mutableListOf(
@@ -260,6 +263,9 @@ internal class SurfaceRendererScreen(
                         stringProvider.getString(R.string.available_features_performance_screen_title)
                     )
                 )
+            }
+            ScreenExtensions.all().filter { it.androidAuto() }.forEach {
+                add(FeatureDescription(it.identity, it.icon, it.title(carContext)))
             }
         }
 
@@ -363,8 +369,8 @@ internal class SurfaceRendererScreen(
         }
     }
 
-    private fun getSurfaceRendererType(): SurfaceRendererType =
-        if (screenId is SurfaceRendererType) screenId as SurfaceRendererType else SurfaceRendererType.GIULIA
+    private fun getSurfaceRendererType(): Identity =
+        if (isSurfaceRendererScreen(screenId)) screenId else SurfaceRendererType.GIULIA
 
     init {
         renderFrame()

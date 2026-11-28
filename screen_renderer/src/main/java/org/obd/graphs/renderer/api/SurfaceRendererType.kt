@@ -29,6 +29,10 @@ enum class SurfaceRendererType(
     override fun id(): Int = this.code
 
     companion object {
-        fun fromInt(value: Int) = SurfaceRendererType.values().first { it.code == value }
+        /** The type with [value] as its code, or null (e.g. an extension screen's id). */
+        fun find(value: Int): SurfaceRendererType? = SurfaceRendererType.values().firstOrNull { it.code == value }
+
+        /** The type with [value] as its code; [GIULIA] for an unknown code (a stored id of a screen no longer built in). */
+        fun fromInt(value: Int): SurfaceRendererType = find(value) ?: GIULIA
     }
 }

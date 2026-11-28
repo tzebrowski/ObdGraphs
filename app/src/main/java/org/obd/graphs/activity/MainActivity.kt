@@ -58,6 +58,7 @@ import org.obd.graphs.preferences.PREFERENCE_SCREEN_KEY_DTC
 import org.obd.graphs.preferences.setPreferencesContext
 import org.obd.graphs.preferences.trips.TripLogListDialogFragment
 import org.obd.graphs.profile.profile
+import org.obd.graphs.renderer.api.ScreenExtensions
 import org.obd.graphs.sendBroadcastEvent
 import org.obd.graphs.setActivityContext
 import org.obd.graphs.theme.ThemeManager
@@ -114,6 +115,9 @@ class MainActivity :
         val splashScreen = installSplashScreen()
 
         super.onCreate(savedInstanceState)
+
+        // Before the data logger starts: registers the extensions' PID modules.
+        ScreenExtensions.all()
 
         splashScreen.setKeepOnScreenCondition { !isAppReady }
 
