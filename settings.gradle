@@ -16,7 +16,6 @@ include ':screen_renderer'
 include ':integrations'
 include ':app'
 include ':automotive'
-include ':ext'
 include ':screen_behavior'
 
 // Private screen extensions (doc/specs/screen-extensions.md): the Gradle property obdgraphs.private.dir names a

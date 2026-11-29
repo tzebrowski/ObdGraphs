@@ -169,7 +169,6 @@ dependencies {
     implementation project(":datalogger")
     implementation project(":common")
     implementation project(':profile')
-    implementation project(':ext')
     implementation project(':integrations')
     implementation project(':screen_behavior')
 
