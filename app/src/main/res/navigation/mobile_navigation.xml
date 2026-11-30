@@ -30,6 +30,12 @@
         tools:layout="@layout/fragment_performance" />
 
     <fragment
+        android:id="@+id/nav_extension"
+        android:name="org.obd.graphs.ui.extension.ExtensionRendererFragment"
+        android:label="@string/navigation.title_extension"
+        tools:layout="@layout/fragment_extension" />
+
+    <fragment
         android:id="@+id/nav_giulia"
         android:name="org.obd.graphs.ui.giulia.GiuliaRendererFragment"
         android:label="@string/navigation.title_giulia"

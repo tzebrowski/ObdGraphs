@@ -40,6 +40,9 @@ import org.obd.graphs.preferences.getS
 import org.obd.graphs.preferences.getStringSet
 import org.obd.graphs.preferences.isEnabled
 import org.obd.graphs.preferences.updateInt
+import org.obd.graphs.ui.extension.ARG_SCREEN_EXTENSION_ID
+import org.obd.graphs.ui.extension.PREF_SCREEN_EXTENSION_LAST
+import org.obd.graphs.ui.extension.extensionIdOfMenuItem
 import org.obd.graphs.ui.gauge.gaugeVirtualScreenPreferences
 import org.obd.graphs.ui.giulia.giuliaVirtualScreenPreferences
 
@@ -161,7 +164,7 @@ internal object NavigationRouter {
                 navigateToPreferences(activity)
             }
 
-            else -> false
+            else -> extensionIdOfMenuItem(itemId)?.let { navigateToExtension(it) } ?: false
         }
 
     fun navigateToPreferences(activity: Activity): Boolean =
@@ -218,6 +221,20 @@ internal object NavigationRouter {
             Prefs.updateInt(PREF_NAVIGATION_LAST_VISITED_SCREEN, id)
         } catch (e: IllegalArgumentException) {
             Log.e(LOG_TAG, "Most probably the $id is not the navigation id.", e)
+        }
+        return true
+    }
+
+    /** Shows the screen extension with [extensionId]; remembered as the last visited screen. */
+    fun navigateToExtension(extensionId: Int): Boolean {
+        try {
+            (getContext() as MainActivity).navController {
+                it.navigate(R.id.nav_extension, bundleOf(ARG_SCREEN_EXTENSION_ID to extensionId))
+            }
+            Prefs.updateInt(PREF_SCREEN_EXTENSION_LAST, extensionId)
+            Prefs.updateInt(PREF_NAVIGATION_LAST_VISITED_SCREEN, R.id.nav_extension)
+        } catch (e: IllegalArgumentException) {
+            Log.e(LOG_TAG, "Failed to show screen extension $extensionId", e)
         }
         return true
     }

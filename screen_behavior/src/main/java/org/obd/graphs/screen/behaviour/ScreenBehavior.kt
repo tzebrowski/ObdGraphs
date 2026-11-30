@@ -26,13 +26,19 @@ import org.obd.graphs.renderer.api.SurfaceRenderer
 import org.obd.graphs.renderer.api.SurfaceRendererType
 
 abstract class ScreenBehavior(
-    context: Context,
     protected val metricsCollector: MetricsCollector,
     protected val settings: ScreenSettings,
-    fps: Fps,
-    surfaceRendererType: SurfaceRendererType
+    private val surfaceRenderer: SurfaceRenderer
 ) {
-    private val surfaceRenderer =
+    constructor(
+        context: Context,
+        metricsCollector: MetricsCollector,
+        settings: ScreenSettings,
+        fps: Fps,
+        surfaceRendererType: SurfaceRendererType
+    ) : this(
+        metricsCollector,
+        settings,
         SurfaceRenderer.allocate(
             context,
             settings,
@@ -40,6 +46,7 @@ abstract class ScreenBehavior(
             fps,
             surfaceRendererType = surfaceRendererType
         )
+    )
 
     protected val query = Query.instance()
 

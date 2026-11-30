@@ -20,7 +20,9 @@ import android.content.Context
 import org.obd.graphs.bl.collector.MetricsCollector
 import org.obd.graphs.renderer.api.Fps
 import org.obd.graphs.renderer.api.Identity
+import org.obd.graphs.renderer.api.ScreenExtensions
 import org.obd.graphs.renderer.api.ScreenSettings
+import org.obd.graphs.renderer.api.SurfaceRenderer
 import org.obd.graphs.renderer.api.SurfaceRendererType
 import java.util.concurrent.ConcurrentHashMap
 
@@ -28,10 +30,12 @@ class ScreenBehaviorController(
     private val context: Context,
     private val metricsCollector: MetricsCollector,
     private val settings: Map<SurfaceRendererType, ScreenSettings>,
-    private val fps: Fps
+    private val fps: Fps,
+    /** Settings of screen extensions; null = the first of [settings]. */
+    private val extensionSettings: ScreenSettings? = null
 ) {
 
-    private val behaviorsCache = ConcurrentHashMap<SurfaceRendererType, ScreenBehavior>()
+    private val behaviorsCache = ConcurrentHashMap<Int, ScreenBehavior>()
 
     fun recycle() {
         behaviorsCache.values.forEach { it.getSurfaceRenderer().recycle() }
@@ -43,9 +47,9 @@ class ScreenBehaviorController(
     }
 
     fun getScreenBehavior(screenId: Identity): ScreenBehavior? {
-        if (screenId !is SurfaceRendererType) return null
+        if (screenId !is SurfaceRendererType) return getExtensionBehavior(screenId)
 
-        return behaviorsCache.getOrPut(screenId) {
+        return behaviorsCache.getOrPut(screenId.id()) {
             when (screenId) {
                 SurfaceRendererType.GIULIA ->
                     GiuliaScreenBehavior(context, metricsCollector, settings, fps)
@@ -62,6 +66,17 @@ class ScreenBehaviorController(
                 SurfaceRendererType.TRIP_INFO ->
                     TripInfoScreenBehavior(context, metricsCollector, settings, fps)
             }
+        }
+    }
+
+    private fun getExtensionBehavior(screenId: Identity): ScreenBehavior? {
+        behaviorsCache[screenId.id()]?.let { return it }
+        val extension = ScreenExtensions.find(screenId) ?: return null
+        val screenSettings = extensionSettings ?: settings.values.firstOrNull() ?: return null
+        val renderer =
+            SurfaceRenderer.allocateExtension(context, screenSettings, metricsCollector, fps, screenId) ?: return null
+        return behaviorsCache.getOrPut(screenId.id()) {
+            ExtensionScreenBehavior(extension, metricsCollector, screenSettings, renderer)
         }
     }
 }

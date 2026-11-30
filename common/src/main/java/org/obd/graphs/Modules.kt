@@ -39,12 +39,22 @@ object Modules {
 
     private var modules = mutableMapOf<String, String>()
 
+    // PID resource files needed by screen extensions (file -> display name); loaded whatever the profile selects.
+    private val extensionModules = mutableMapOf<String, String>()
+
+    fun registerExtensionModules(files: Map<String, String>) {
+        synchronized(extensionModules) { extensionModules.putAll(files) }
+    }
+
+    fun getExtensionModules(): Set<String> = synchronized(extensionModules) { extensionModules.keys.toSet() }
+
     fun externalModuleToURL(it: String): URL = File(it.substring(STORAGE_FILE_CODING_KEY.length, it.length)).toURI().toURL()
 
     fun isExternalStorageModule(it: String) = it.startsWith(STORAGE_FILE_CODING_KEY)
 
     fun getDefaultModules(): Map<String, String> = modules.apply {
         putAll(overrides)
+        synchronized(extensionModules) { putAll(extensionModules) }
     }
 
     fun getCustomPidsFile(context: Context? = getContext()): File? =

@@ -16,5 +16,23 @@ include ':screen_renderer'
 include ':integrations'
 include ':app'
 include ':automotive'
-include ':ext'
 include ':screen_behavior'
+
+// Private screen extensions (doc/specs/screen-extensions.md): the Gradle property obdgraphs.private.dir names a
+// checkout whose modules.txt lists its module folders, one per line. Set it in ~/.gradle/gradle.properties or with
+// -Pobdgraphs.private.dir=... (never in this repo's files: local.properties is tracked). Unset = public build.
+def privateDirName = providers.gradleProperty('obdgraphs.private.dir').getOrNull()
+gradle.ext.privateModules = []
+if (privateDirName) {
+    def privateDir = new File(privateDirName).isAbsolute() ? new File(privateDirName) : new File(rootDir, privateDirName)
+    def modulesFile = new File(privateDir, 'modules.txt')
+    if (modulesFile.exists()) {
+        modulesFile.readLines().collect { it.trim() }.findAll { it && !it.startsWith('#') }.each { name ->
+            include ":$name"
+            project(":$name").projectDir = new File(privateDir, name)
+            gradle.ext.privateModules << ":$name"
+        }
+    } else {
+        logger.warn("obdgraphs.private.dir=$privateDirName has no modules.txt: building without private modules")
+    }
+}

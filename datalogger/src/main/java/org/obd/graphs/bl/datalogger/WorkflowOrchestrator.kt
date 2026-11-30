@@ -600,7 +600,7 @@ internal class WorkflowOrchestrator internal constructor() {
     }
 
     private fun pids(): Pids? {
-        val resourceUrls = dataLoggerSettings.instance().resources.map {
+        val resourceUrls = (dataLoggerSettings.instance().resources + Modules.getExtensionModules()).map {
             if (Modules.isExternalStorageModule(it)) {
                 Modules.externalModuleToURL(it)
             } else {

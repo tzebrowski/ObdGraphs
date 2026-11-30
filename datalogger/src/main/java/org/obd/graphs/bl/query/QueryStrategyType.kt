@@ -22,5 +22,6 @@ enum class QueryStrategyType {
     SHARED_QUERY,
     INDIVIDUAL_QUERY,
     PERFORMANCE_QUERY,
+    EXTENSION_QUERY,
     READINESS_QUERY
 }

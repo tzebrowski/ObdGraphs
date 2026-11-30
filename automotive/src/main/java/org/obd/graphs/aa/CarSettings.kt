@@ -32,6 +32,7 @@ import org.obd.graphs.renderer.api.GaugeProgressBarType
 import org.obd.graphs.renderer.api.GaugeScreenSettings
 import org.obd.graphs.renderer.api.GiuliaScreenSettings
 import org.obd.graphs.renderer.api.Identity
+import org.obd.graphs.renderer.api.ScreenExtensions
 import org.obd.graphs.renderer.api.PerformanceScreenSettings
 import org.obd.graphs.renderer.api.RoutinesScreenSettings
 import org.obd.graphs.renderer.api.DtcScreenSettings
@@ -185,10 +186,10 @@ class CarSettings(private val carContext: CarContext) : ScreenSettings {
 
     fun isConnectionDialogEnabled(): Boolean = Prefs.getBoolean("pref.aa.connect_dialog.enabled", true)
 
-    fun getLastVisitedScreen(): Identity = SurfaceRendererType.fromInt(Prefs.getInt(LAST_USER_SCREEN, 0))
+    fun getLastVisitedScreen(): Identity = lastVisitedScreen(Prefs.getInt(LAST_USER_SCREEN, 0))
 
     fun setLastVisitedScreen(identity: Identity){
-        if (identity is SurfaceRendererType) {
+        if (identity is SurfaceRendererType || ScreenExtensions.find(identity) != null) {
             Prefs.updateInt(LAST_USER_SCREEN, identity.id())
         }
     }
@@ -274,3 +275,9 @@ class CarSettings(private val carContext: CarContext) : ScreenSettings {
         }
     }
 }
+
+/** The screen stored as last visited: a built-in screen, a registered extension, else Giulia (never throws). */
+internal fun lastVisitedScreen(
+    id: Int,
+    extensions: (Int) -> Identity? = { ScreenExtensions.find(it)?.identity }
+): Identity = SurfaceRendererType.find(id) ?: extensions(id) ?: SurfaceRendererType.GIULIA

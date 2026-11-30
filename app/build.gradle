@@ -169,13 +169,14 @@ dependencies {
     implementation project(":datalogger")
     implementation project(":common")
     implementation project(':profile')
-    implementation project(':ext')
     implementation project(':integrations')
     implementation project(':screen_behavior')
 
     debugImplementation project(":automotive")
     releaseImplementation project(":automotive")
     implementation project(":dragracing")
+    // Private screen extensions, see settings.gradle (empty in a public build).
+    gradle.ext.privateModules.each { implementation project(it) }
 
     // This specific library provides lifecycleScope
     implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.6.2"

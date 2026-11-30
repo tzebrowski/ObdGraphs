@@ -89,5 +89,14 @@ interface SurfaceRenderer {
                 SurfaceRendererType.TRIP_INFO -> TripInfoSurfaceRenderer(context, settings, metricsCollector, fps)
                 SurfaceRendererType.PERFORMANCE -> PerformanceSurfaceRenderer(context, settings, metricsCollector, fps)
             }
+
+        /** The renderer of a registered [ScreenExtension], or null when none has this [screen]'s id. */
+        fun allocateExtension(
+            context: Context,
+            settings: ScreenSettings,
+            metricsCollector: MetricsCollector,
+            fps: Fps,
+            screen: Identity
+        ): SurfaceRenderer? = ScreenExtensions.find(screen)?.createRenderer(context, settings, metricsCollector, fps)
     }
 }

@@ -48,6 +48,7 @@ import org.obd.graphs.bl.datalogger.WorkflowStatus
 import org.obd.graphs.getSerializableCompat
 import org.obd.graphs.registerReceiver
 import org.obd.graphs.renderer.api.Fps
+import org.obd.graphs.renderer.api.Identity
 import org.obd.graphs.renderer.api.ScreenSettings
 import org.obd.graphs.renderer.api.SurfaceRendererType
 import org.obd.graphs.screen.behaviour.ScreenBehaviorController
@@ -58,10 +59,17 @@ private const val EVENT_THROTTLE_MS = 350L
 
 internal abstract class SurfaceRendererFragment(
     private val fragmentId: Int,
-    protected val surfaceRendererType: SurfaceRendererType,
-    private val screenSettings: ScreenSettings
+    private val rendererType: Identity? = null,
+    private val settings: ScreenSettings? = null
 ) : Fragment(),
     View.OnTouchListener {
+    /** The screen drawn; a subclass that learns it only from its arguments overrides this. */
+    protected open val surfaceRendererType: Identity
+        get() = rendererType ?: throw IllegalStateException("No screen id")
+
+    protected open val screenSettings: ScreenSettings
+        get() = settings ?: throw IllegalStateException("No screen settings")
+
     private val metricsCollector = MetricsCollector.instance()
     protected lateinit var screenBehaviorController: ScreenBehaviorController
 
@@ -69,7 +77,8 @@ internal abstract class SurfaceRendererFragment(
 
     protected lateinit var surfaceController: SurfaceController
 
-    private val renderingThread: RenderingThread =
+    // Lazy: surfaceRendererType may come from the fragment's arguments, set after construction.
+    private val renderingThread: RenderingThread by lazy {
         RenderingThread(
             id = "RenderingThread-$surfaceRendererType",
             renderAction = {
@@ -81,6 +90,7 @@ internal abstract class SurfaceRendererFragment(
                 screenSettings.getSurfaceFrameRate()
             }
         )
+    }
 
     private var lastEventTime = 0L
 
@@ -242,12 +252,14 @@ internal abstract class SurfaceRendererFragment(
         root = inflater.inflate(fragmentId, container, false)
         val surfaceView = root.findViewById<SurfaceView>(R.id.surface_view)
 
+        val screenId = surfaceRendererType
         screenBehaviorController =
             ScreenBehaviorController(
                 requireContext(),
                 metricsCollector,
-                mapOf(surfaceRendererType to screenSettings),
-                Fps()
+                if (screenId is SurfaceRendererType) mapOf(screenId to screenSettings) else emptyMap(),
+                Fps(),
+                extensionSettings = screenSettings
             )
 
         val screenBehavior =

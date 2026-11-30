@@ -21,6 +21,8 @@ import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.util.Log
+import android.view.Menu
+import android.view.MenuItem
 import androidx.core.os.bundleOf
 import androidx.core.view.GravityCompat
 import androidx.navigation.ui.NavigationUI
@@ -32,8 +34,14 @@ import org.obd.graphs.preferences.PREFERENCE_SCREEN_OPEN_DIALOG
 import org.obd.graphs.preferences.Prefs
 import org.obd.graphs.preferences.isEnabled
 import org.obd.graphs.preferences.updateInt
+import org.obd.graphs.renderer.api.ScreenExtensions
 import org.obd.graphs.ui.common.COLOR_CARDINAL
 import org.obd.graphs.ui.common.COLOR_PHILIPPINE_GREEN
+import org.obd.graphs.ui.extension.PREF_SCREEN_EXTENSION_LAST
+import org.obd.graphs.ui.extension.drawerMenuItemId
+import org.obd.graphs.ui.extension.viewsMenuItemId
+
+private fun phoneExtensions() = ScreenExtensions.all().filter { it.phone() }
 
 internal const val NAVIGATION_BUTTONS_VISIBILITY_CHANGED = "navigation.buttons.changes.event"
 internal const val PREF_NAVIGATION_LAST_VISITED_SCREEN = "pref.navigation.last_visited.screen"
@@ -98,6 +106,17 @@ internal fun MainActivity.setupNavigationBar() {
 
             findItem(R.id.left_nav_performance)?.isVisible =
                 navPreferences.performanceViewEnabled
+
+            phoneExtensions().forEach { ext ->
+                val id = ext.identity.id()
+                if (findItem(drawerMenuItemId(id)) == null) {
+                    val title = ext.title(this@setupNavigationBar)
+                    addSubMenu(title)
+                        .add(Menu.NONE, drawerMenuItemId(id), Menu.NONE, title)
+                        .setIcon(ext.icon)
+                        .isCheckable = true
+                }
+            }
         }
     }
 
@@ -126,10 +145,23 @@ internal fun MainActivity.setupNavigationBar() {
                 findItem(R.id.ctx_menu_trip_info_view)?.isVisible =
                     navPreferences.tripInfoViewEnabled
 
+                findItem(R.id.ctx_menu_views)?.subMenu?.let { views ->
+                    phoneExtensions().forEach { ext ->
+                        val id = ext.identity.id()
+                        if (views.findItem(viewsMenuItemId(id)) == null) {
+                            views
+                                .add(Menu.NONE, viewsMenuItemId(id), Menu.NONE, ext.title(this@setupNavigationBar))
+                                .setIcon(ext.icon)
+                                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM or MenuItem.SHOW_AS_ACTION_WITH_TEXT)
+                        }
+                    }
+                }
+
                 findItem(R.id.ctx_menu_views)?.isVisible =
                     navPreferences.tripInfoViewEnabled ||
                     navPreferences.performanceViewEnabled ||
-                    navPreferences.dragRacingViewEnabled
+                    navPreferences.dragRacingViewEnabled ||
+                    phoneExtensions().isNotEmpty()
             }
         }
 
@@ -219,6 +251,14 @@ internal fun navigateToLastVisitedScreen() {
     val lastVisitedScreen = Prefs.getInt(PREF_NAVIGATION_LAST_VISITED_SCREEN, -1)
     if (lastVisitedScreen != -1 && Prefs.isEnabled(PREF_NAVIGATION_LAST_VISITED_SCREEN_ENABLED)) {
         Log.i(LOG_TAG, "Loading last visited view: $lastVisitedScreen")
-        navigateToScreen(lastVisitedScreen)
+        if (lastVisitedScreen == R.id.nav_extension) {
+            // The extension may be missing from this build: then stay on the start screen.
+            val extensionId = Prefs.getInt(PREF_SCREEN_EXTENSION_LAST, -1)
+            if (ScreenExtensions.find(extensionId) != null) {
+                NavigationRouter.navigateToExtension(extensionId)
+            }
+        } else {
+            navigateToScreen(lastVisitedScreen)
+        }
     }
 }

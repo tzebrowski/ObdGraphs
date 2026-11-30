@@ -27,6 +27,7 @@ import org.obd.graphs.aa.screen.nav.GOTO_LAST_VSITED_SCREEN_EVENT
 import org.obd.graphs.bl.collector.MetricsCollector
 import org.obd.graphs.preferences.setPreferencesContext
 import org.obd.graphs.renderer.api.Fps
+import org.obd.graphs.renderer.api.ScreenExtensions
 import org.obd.graphs.sendBroadcastEvent
 import org.obd.graphs.setCarContext
 
@@ -39,6 +40,8 @@ internal class CarSession : Session() {
     override fun onCreateScreen(intent: Intent): Screen {
         setCarContext(carContext)
         setPreferencesContext(carContext)
+        // Before the data logger starts: registers the extensions' PID modules.
+        ScreenExtensions.all()
         screen = CarScreenFactory.instance(carContext, settings, metricsCollector, fps)
         CarConnection(carContext).type.observe(this, ::onConnectionStateUpdated)
         return screen

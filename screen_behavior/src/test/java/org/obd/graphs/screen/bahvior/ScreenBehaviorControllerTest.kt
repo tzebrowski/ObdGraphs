@@ -19,12 +19,16 @@ package org.obd.graphs.screen.bahvior
 import io.mockk.*
 import org.junit.Before
 import org.junit.Test
+import org.obd.graphs.Modules
 import org.obd.graphs.bl.collector.MetricsCollector
+import org.obd.graphs.bl.query.ExtensionQuery
+import org.obd.graphs.bl.query.QueryStrategyType
 import org.obd.graphs.renderer.api.*
 import org.obd.graphs.screen.behaviour.ScreenBehaviorController
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class ScreenBehaviorControllerTest: TestSetup() {
 
@@ -91,5 +95,19 @@ internal class ScreenBehaviorControllerTest: TestSetup() {
         verify(exactly = 0) {
             SurfaceRenderer.allocate(any(), any(), any(), any(), eq(SurfaceRendererType.DRAG_RACING))
         }
+    }
+
+    @Test
+    fun `getScreenBehavior should return a registered screen extension with its renderer and fixed query`() {
+        val id = object : Identity { override fun id() = FAKE_EXTENSION_ID }
+        val behavior = controller.getScreenBehavior(id)
+        assertNotNull(behavior)
+        assertEquals(FakeScreenExtension.renderer, behavior!!.getSurfaceRenderer())
+        assertEquals(behavior, controller.getScreenBehavior(id))
+
+        val query = behavior.query()
+        assertEquals(QueryStrategyType.EXTENSION_QUERY, query.getStrategy())
+        assertEquals(setOf(1001L, 1002L), ExtensionQuery.pids)
+        assertTrue(Modules.getExtensionModules().contains("fake.json"))
     }
 }
