@@ -103,7 +103,10 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            // R8 renames only classes in packages named `obfuscated`; nothing is shrunk (proguard-rules.pro).
+            // No mapping upload: only those classes are renamed, so other stack traces stay readable.
+            minifyEnabled true
+            firebaseCrashlytics { mappingFileUploadEnabled false }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             debuggable false
             jniDebuggable false
@@ -120,7 +123,10 @@ android {
         }
 
         play {
-            minifyEnabled false
+            // R8 renames only classes in packages named `obfuscated`; nothing is shrunk (proguard-rules.pro).
+            // No mapping upload: only those classes are renamed, so other stack traces stay readable.
+            minifyEnabled true
+            firebaseCrashlytics { mappingFileUploadEnabled false }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             debuggable false
             jniDebuggable false

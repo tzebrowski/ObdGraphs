@@ -132,6 +132,11 @@ the remote before you see it. Say what is wrong and let the user decide.
 
 Gradle needs JDK 17+ (Crashlytics plugin); the shell default may be JDK 11 and fails at configuration. Use e.g. `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew ...`. Quick compile check for a module: `./gradlew :screen_renderer:compileDebugKotlin`.
 
+**R8 is opt-in** (release/play, spec `doc/specs/r8-opt-in-obfuscation.md`): `-dontshrink -dontoptimize`, every class
+kept EXCEPT packages named `obfuscated`. Never add a keep-all exception or turn shrinking on without keep rules for
+the reflection users (ObdMetrics codecs by class name, Jackson, `@XmlPreference`, Gson, Google APIs). Crashlytics
+mapping upload is off (plugin 3 needs google-services ≥ 4.4.1; only `obfuscated` classes are renamed).
+
 CI "Unresolved reference" to a new ObdMetrics class while it builds locally = stale snapshot, not code.
 Locally `mavenLocal()` serves your own ObdMetrics install; CI restores a Gradle cache (`setup-java`
 `cache: gradle`) that trusts a cached `-SNAPSHOT` for 24 h. Hence `--refresh-dependencies` in
