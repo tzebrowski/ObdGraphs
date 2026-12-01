@@ -46,6 +46,7 @@ import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.launch
 import org.obd.graphs.CustomPidRepository
 import org.obd.graphs.R
+import org.obd.graphs.bl.datalogger.isPrivate
 import org.obd.graphs.preferences.CoreDialogFragment
 import org.obd.graphs.ui.common.DragManageAdapter
 import org.obd.graphs.ui.common.SwappableAdapter
@@ -320,8 +321,10 @@ open class PidDefinitionDialogFragment(
     }
 
     private fun showEditBottomSheet(pidItem: PidDefinitionDetails) {
-        val bottomSheet = EditPidBottomSheet(pidItem, dialogMode) { formData ->
-            if (dialogMode.isEdit) {
+        // A private module's PID (ResourceProvider) only edits its alert thresholds: its definition is never shown.
+        val sheetMode = if (pidItem.source.isPrivate) PidDefinitionDialogMode.Alert else dialogMode
+        val bottomSheet = EditPidBottomSheet(pidItem, sheetMode) { formData ->
+            if (sheetMode.isEdit) {
                 val parsedType = parseValueType(formData.valueType)
                 pidItem.source.apply {
                     length = formData.length

@@ -576,7 +576,14 @@ internal class WorkflowOrchestrator internal constructor() {
 
     private fun applySavedOverrides(pidRegistry: PidDefinitionRegistry) {
         pidRegistry.findAll().forEach { livePid ->
-            if (!livePid.isUserCustom) {
+            if (livePid.isPrivate) {
+                // Only alert thresholds are user settings for a private PID; its definition stays as supplied.
+                livePid.deserialize()?.let { savedPid ->
+                    livePid.alert.lowerThreshold = savedPid.alert.lowerThreshold
+                    livePid.alert.upperThreshold = savedPid.alert.upperThreshold
+                    livePid.scrubPrivateOverride()
+                }
+            } else if (!livePid.isUserCustom) {
                 livePid.deserialize()?.let { savedPid ->
                     livePid.description = savedPid.description ?: livePid.description
                     livePid.longDescription = savedPid.longDescription ?: livePid.longDescription

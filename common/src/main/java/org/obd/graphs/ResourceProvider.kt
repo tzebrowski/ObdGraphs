@@ -19,6 +19,7 @@ package org.obd.graphs
 import android.util.Log
 import java.net.URL
 import java.util.ServiceLoader
+import java.util.concurrent.ConcurrentHashMap
 
 private const val LOG_TAG = "ResourceProviders"
 
@@ -26,6 +27,9 @@ private const val LOG_TAG = "ResourceProviders"
  * Supplies a PID module (a registry file such as `abs_module.json`) in place of the plain classpath resource, for
  * example one stored in another form and turned back into the file when it is opened. Found with [ServiceLoader]
  * (`META-INF/services/org.obd.graphs.ResourceProvider`); a build without one loads every module from the classpath.
+ *
+ * A module a provider supplies is PRIVATE: the app never shows or stores its PIDs' definitions (formula, PID code,
+ * mode, CAN header); only their alert thresholds can be edited ([ResourceProviders.isPrivate]).
  */
 interface ResourceProvider {
     /** URL whose stream yields the module [name], or null when this provider does not hold it. */
@@ -33,6 +37,15 @@ interface ResourceProvider {
 }
 
 object ResourceProviders {
+    private val privateModules = ConcurrentHashMap<String, Boolean>()
+
+    /** Replaces the ServiceLoader providers in unit tests; null = the real ones. */
+    var testProviders: List<ResourceProvider>? = null
+        set(value) {
+            field = value
+            privateModules.clear()
+        }
+
     private val loaded: List<ResourceProvider> by lazy {
         try {
             ServiceLoader.load(ResourceProvider::class.java, ResourceProvider::class.java.classLoader).toList()
@@ -42,8 +55,12 @@ object ResourceProviders {
         }
     }
 
+    /** True when a provider supplies the module [name] (a PID's `resourceFile`): its definitions must stay hidden. */
+    fun isPrivate(name: String?): Boolean =
+        name != null && privateModules.getOrPut(name) { urlFor(name) != null }
+
     /** The first provider's URL for [name], else null (the caller then uses the classpath resource). */
-    fun urlFor(name: String, providers: List<ResourceProvider> = loaded): URL? =
+    fun urlFor(name: String, providers: List<ResourceProvider> = testProviders ?: loaded): URL? =
         providers.firstNotNullOfOrNull {
             try {
                 it.url(name)

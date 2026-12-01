@@ -22,16 +22,20 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.obd.graphs.ResourceProvider
+import org.obd.graphs.ResourceProviders
 import org.obd.graphs.bl.TestSetup
 import org.obd.metrics.pid.PidDefinition
 import org.obd.metrics.pid.ValueType
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.net.URL
 
 private const val PREF_KEY_PREFIX = "pref.pid.registry.overrides.pid"
 
@@ -45,7 +49,62 @@ class PidDefinitionSerializerTest : TestSetup() {
     }
 
     @After
-    fun tearDown() = unmockkAll()
+    fun tearDown() {
+        ResourceProviders.testProviders = null
+        unmockkAll()
+    }
+
+    private fun privatePid(id: Long) =
+        PidDefinition(id, 2, "(A*256+B)/7", "22", "04FE", "bar", "Line pressure", 0, 20, ValueType.DOUBLE).apply {
+            resourceFile = "private_module.json"
+            alert.lowerThreshold = 1
+            alert.upperThreshold = 15
+        }
+
+    private fun withPrivateModule() {
+        ResourceProviders.testProviders =
+            listOf(
+                object : ResourceProvider {
+                    override fun url(name: String): URL? = if (name == "private_module.json") URL("file:///$name") else null
+                }
+            )
+    }
+
+    @Test
+    fun `a private pid stores only its alert thresholds, never its definition`() {
+        withPrivateModule()
+        val slot = slot<String>()
+        every { editor.putString(eq("$PREF_KEY_PREFIX.43"), capture(slot)) } returns editor
+
+        privatePid(43L).serialize()
+
+        listOf("formula", "(A*256+B)/7", "04FE", "\"mode\"", "overrides", "Line pressure").forEach {
+            assertFalse("stored $it: ${slot.captured}", slot.captured.contains(it))
+        }
+
+        every { sharedPrefs.getString(eq("$PREF_KEY_PREFIX.43"), any()) } returns slot.captured
+        val restored = privatePid(43L).deserialize()
+        assertEquals(1, restored?.alert?.lowerThreshold)
+        assertEquals(15, restored?.alert?.upperThreshold)
+    }
+
+    @Test
+    fun `a private pid's old full override is rewritten without its definition`() {
+        val full = slot<String>()
+        every { editor.putString(eq("$PREF_KEY_PREFIX.44"), capture(full)) } returns editor
+        privatePid(44L).serialize() // no provider yet: stored in full, as before PIDs were private
+        assertTrue(full.captured.contains("04FE"))
+
+        withPrivateModule()
+        every { sharedPrefs.getString(eq("$PREF_KEY_PREFIX.44"), any()) } returns full.captured
+        val scrubbed = slot<String>()
+        every { editor.putString(eq("$PREF_KEY_PREFIX.44"), capture(scrubbed)) } returns editor
+
+        privatePid(44L).scrubPrivateOverride()
+
+        assertFalse(scrubbed.captured.contains("04FE"))
+        assertFalse(scrubbed.captured.contains("formula"))
+    }
 
     // Uses the (id, length, formula, mode, pid, units, description, min, max, type) constructor, which
     // sets `formula` to a real (non-null) string, matching how PIDs are actually built from resource

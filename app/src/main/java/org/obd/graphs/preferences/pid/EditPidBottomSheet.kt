@@ -34,6 +34,7 @@ import org.obd.graphs.DiagnosticMappingItem
 import org.obd.graphs.DiagnosticRequestIDManager
 import org.obd.graphs.R
 import org.obd.graphs.bl.datalogger.JS_ENGINE_NAME
+import org.obd.graphs.bl.datalogger.isPrivate
 import org.obd.metrics.api.CANNetwork
 import org.obd.metrics.pid.ValueType
 import javax.script.Compilable
@@ -178,7 +179,8 @@ class EditPidBottomSheet(
             tvTitle.text = if (pidItem != null) getString(R.string.pref_pid_manage_dialog_edit_pid_title) else getString(R.string.pref_pid_manage_dialog_add_new_pid_title)
         }
 
-        if (pidItem != null) {
+        // A private module's definition never reaches the view, not even its hidden fields (ResourceProvider)
+        if (pidItem != null && !pidItem.source.isPrivate) {
             val currentCanHeader = pidItem.source.deductMode()
             etCanHeader.setText(mappings.firstOrNull { it.requestKey == currentCanHeader }?.dropdownLabel() ?: currentCanHeader, false)
             etCanNetwork.setText(pidItem.source.overrides?.canNetwork?.name ?: noneCanNetwork, false)
@@ -194,7 +196,9 @@ class EditPidBottomSheet(
             cbStable.isChecked = pidItem.source.stable ?: true
             cbCacheable.isChecked = pidItem.source.cacheable ?: true
             etValueType.setText(pidItem.source.type?.name ?: ValueType.DOUBLE.name, false)
+        }
 
+        if (pidItem != null) {
             etLower.setText(pidItem.source.alert.lowerThreshold?.toString() ?: "")
             etUpper.setText(pidItem.source.alert.upperThreshold?.toString() ?: "")
         }
