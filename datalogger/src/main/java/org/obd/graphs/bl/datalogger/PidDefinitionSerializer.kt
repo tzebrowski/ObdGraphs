@@ -39,9 +39,13 @@ private var mapper =
 private const val PREF_KEY = "pref.pid.registry.overrides.pid"
 private const val TAG = "PID_SER"
 
+/**
+ * Stores the user's changes to a registry PID. A private PID ([isPrivate]) stores only its id and alert thresholds:
+ * the stored JSON is in the profile backup file, so its definition must never be written here.
+ */
 fun PidDefinition.serialize() =
     try {
-        Prefs.updateString(key(), mapper.writeValueAsString(this)).commit()
+        Prefs.updateString(key(), mapper.writeValueAsString(if (isPrivate) privateOverride() else this)).commit()
     } catch (e: Throwable) {
         Log.e(TAG, "Failed to serialize, PID id=$id", e)
         null
@@ -55,5 +59,13 @@ fun PidDefinition.deserialize(): PidDefinition? =
         Log.e(TAG, "Failed to deserialize, PID id=$id", e)
         null
     }
+
+/** Rewrites a private PID's stored override without its definition (one stored before PIDs were private). */
+fun PidDefinition.scrubPrivateOverride() {
+    if (isPrivate && Prefs.getString(key(), null)?.contains("\"formula\"") == true) serialize()
+}
+
+private fun PidDefinition.privateOverride(): Map<String, Any?> =
+    mapOf("id" to id, "alert" to mapOf("lowerThreshold" to alert.lowerThreshold, "upperThreshold" to alert.upperThreshold))
 
 private fun PidDefinition.key() = "$PREF_KEY.$id"

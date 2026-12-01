@@ -29,6 +29,7 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.checkbox.MaterialCheckBox
 import org.obd.graphs.R
+import org.obd.graphs.bl.datalogger.isPrivate
 import org.obd.graphs.bl.datalogger.isUserCustom
 import org.obd.graphs.ui.common.COLOR_DYNAMIC_SELECTOR_SPORT
 import org.obd.graphs.ui.common.COLOR_PHILIPPINE_GREEN
@@ -133,7 +134,9 @@ class PidDefinitionViewAdapter internal constructor(
                 holder.status.setText(context?.getString(R.string.pref_pid_manage_dialog_stable_no), colorSport, Typeface.NORMAL, 0.7f)
             }
 
-            holder.formula.text = source.formula ?: ""
+            // A private module's definition is never shown (ResourceProvider)
+            val showFormula = !source.isPrivate
+            holder.formula.text = if (showFormula) source.formula ?: "" else ""
 
             val lower = source.alert.lowerThreshold
             val upper = source.alert.upperThreshold
@@ -164,7 +167,7 @@ class PidDefinitionViewAdapter internal constructor(
                     holder.btnDelete.visibility = View.GONE
                 }
 
-                holder.formula.visibility = View.VISIBLE
+                holder.formula.visibility = if (showFormula) View.VISIBLE else View.GONE
                 holder.alerts.visibility = if (hasAlerts) View.VISIBLE else View.GONE
             } else {
                 holder.selected.visibility = View.VISIBLE
