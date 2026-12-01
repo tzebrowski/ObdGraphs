@@ -604,7 +604,7 @@ internal class WorkflowOrchestrator internal constructor() {
             if (Modules.isExternalStorageModule(it)) {
                 Modules.externalModuleToURL(it)
             } else {
-                Urls.resourceToUrl(it)
+                ResourceProviders.urlFor(it) ?: Urls.resourceToUrl(it)
             }
         }.toMutableList()
 
