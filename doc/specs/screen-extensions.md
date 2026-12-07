@@ -42,11 +42,11 @@ module behaves exactly as before. Includes a fix: an unknown stored Android Auto
   registers the modules with `Modules`). `api/ScreenChrome.kt`: background, status panel, area, landscape
   check and localized strings for extension renderers (the drawer base classes stay `internal`).
   `SurfaceRenderer.allocateExtension()`; `SurfaceRendererType.find()`, `fromInt()` falls back to Giulia.
-* `:datalogger`: `ExtensionQuery.pids` + `ExtensionQueryStrategy` (fixed, collector updates ignored);
+* `:datalogger`: `ExtensionQueryStrategy` (fixed PIDs set by `Query.setExtension()`, collector updates ignored; was a global `ExtensionQuery`, see `screen-extension-settings.md`);
   `WorkflowOrchestrator.pids()` loads `Modules.getExtensionModules()` with the selected modules.
 * `:common` `Modules`: `registerExtensionModules()`, `getExtensionModules()`; `getDefaultModules()` includes them.
 * `:screen_behavior`: `ScreenBehavior` gets a constructor taking a ready renderer; `ExtensionScreenBehavior`
-  sets `ExtensionQuery.pids` in `syncFilters()`; `ScreenBehaviorController` resolves extension ids (cache keyed
+  sets its query's PIDs (`setExtension`) in `syncFilters()`; `ScreenBehaviorController` resolves extension ids (cache keyed
   by id; settings = new `extensionSettings`, else the first of the map).
 * `:app`: destination `nav_extension` → `ui/extension/ExtensionRendererFragment` (argument
   `screen.extension.id`, else the last shown); `SurfaceRendererFragment` takes its screen and settings as

@@ -30,7 +30,8 @@ Auto (same query). Built-in screens and builds without extensions are unchanged.
 | --- | --- |
 | `ScreenExtension.commandFrequency(): Long?` | new, default null (adapter setting) |
 | `ScreenExtension.preferences(): Int?` | new, default null (no entry): XML resource of a one-level `PreferenceScreen` |
-| `ExtensionQuery.commandFrequency` | new, set with `ExtensionQuery.pids` by the extension's screen behavior |
+| `Query.setExtension(pids, commandFrequency)`, `Query.getCommandFrequency()` | new; `QueryStrategy.commandFrequency()` (null by default) |
+| global `ExtensionQuery` object | removed: the extension's PIDs live in its query (`ExtensionQueryStrategy`) |
 | Preference screen key `pref.extension.<id>` | new navigation key (not stored): the extension's settings screen |
 | Keys inside an extension's XML | owned by the extension; should carry its own prefix |
 
@@ -40,13 +41,21 @@ No stored value is added by ObdGraphs itself.
 
 * `:screen_renderer` `api/ScreenExtension.kt`: `commandFrequency()`, `preferences()` (KDoc: one level only;
   a nested `PreferenceScreen` would be looked up in the app's own XML).
-* `:datalogger` `bl/query/ExtensionQueryStrategy.kt`: `ExtensionQuery.commandFrequency`.
-  `bl/datalogger/AdjustmentsStrategy.kt`: `EXTENSION_QUERY` gets the default adjustments with that rate (null or
-  ≤ 0 → the adapter setting; ObdMetrics divides 1000 by it). The adjustments go with every `start` and
-  `updateQuery`, and ObdMetrics builds a new `AdaptiveTimeout` on each, so the rate applies when the screen's
-  query is sent and is dropped when another screen's query replaces it.
-* `:screen_behavior` `ExtensionScreenBehavior.syncFilters()`: sets the rate with the PIDs, so an extension can
-  read it from its settings each time.
+* `:datalogger` `bl/query/`: each `QueryStrategy` may name its rate (`commandFrequency()`): `ExtensionQueryStrategy`
+  holds the PIDs and rate set through `Query.setExtension()`, `DragRacingQueryStrategy` returns
+  `pref.drag_race.vehicle_speed.freq` (moved out of `AdjustmentsStrategy`). `QueryStrategyOrchestrator.getCommandFrequency()`
+  = the current strategy's.
+* `bl/datalogger/AdjustmentsStrategy.findAdjustmentFor(query, preferences)` (was: the strategy type): rate =
+  `query.getCommandFrequency()` when positive, else the adapter setting (ObdMetrics divides 1000 by it); drag racing
+  keeps its own adjustments otherwise. `WorkflowOrchestrator` passes the query on `start`, restart and
+  `updateQuery`; ObdMetrics builds a new `AdaptiveTimeout` on each, so the rate applies when the screen's query is
+  sent and is dropped when another screen's query replaces it.
+* Why per query and not a global: each screen behavior (phone, Android Auto) has its own `Query`, and the query
+  reaches `DataLoggerService` as a Serializable Intent extra, so the PIDs and rate travel with it. A global object
+  (the first version) let a second extension screen overwrite the first one's PIDs and rate, and made the
+  adjustments depend on what a screen wrote earlier.
+* `:screen_behavior` `ExtensionScreenBehavior.syncFilters()`: `query.setExtension(extension.queryPids(),
+  extension.commandFrequency())`, so an extension can read the rate from its settings each time.
 * `:app` `preferences/ExtensionPreferences.kt` (keys), `PreferencesFragment`: `pref.views` gets the entries
   (`addExtensionEntries()`); key `pref.extension.<id>` inflates the extension's XML (`setExtensionPreferences()`),
   title = the extension's title; an extension no longer in the build falls back to the root settings screen.
@@ -60,10 +69,12 @@ reopened or adapter reconnected): `updateQuery` skips a query with the same PIDs
 
 ## Tests
 
-* `:datalogger` `AdjustmentsStrategyTest`: an extension rate is used for `EXTENSION_QUERY` only (the shared
-  query keeps the adapter setting); null and 0 fall back to the adapter setting. Fails without the change (15
-  instead of 20).
-* `:screen_behavior` `ScreenBehaviorControllerTest`: the fake extension's rate reaches `ExtensionQuery`.
+* `:datalogger` `AdjustmentsStrategyTest`: an extension query's rate is used (the shared query keeps the adapter
+  setting); null and 0 fall back to the adapter setting; two extension queries keep their own rates; drag racing
+  still gets its own setting.
+* `:datalogger` `QueryStrategyOrchestratorTest`: PIDs and rate per query (collector updates don't change them), the
+  rate follows the current strategy, a serialized query keeps both.
+* `:screen_behavior` `ScreenBehaviorControllerTest`: the fake extension's PIDs and rate reach its query.
 * `:app` `ExtensionPreferencesTest`: settings keys map back to extension ids; other keys don't.
 
 ## Risks and verification checklist

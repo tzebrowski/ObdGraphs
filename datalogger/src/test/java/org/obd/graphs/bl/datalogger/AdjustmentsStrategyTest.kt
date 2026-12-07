@@ -29,7 +29,7 @@ import org.junit.runner.RunWith
 import org.obd.graphs.DiagnosticMappingItem
 import org.obd.graphs.DiagnosticRequestIDManager
 import org.obd.graphs.bl.TestSetup
-import org.obd.graphs.bl.query.ExtensionQuery
+import org.obd.graphs.bl.query.Query
 import org.obd.graphs.bl.query.QueryStrategyType
 import org.obd.metrics.pid.PIDsGroup
 import org.robolectric.RobolectricTestRunner
@@ -50,10 +50,12 @@ class AdjustmentsStrategyTest : TestSetup() {
     }
 
     @After
-    fun tearDown() {
-        ExtensionQuery.commandFrequency = null
-        unmockkAll()
-    }
+    fun tearDown() = unmockkAll()
+
+    private fun query(type: QueryStrategyType) = Query.instance(type)
+
+    private fun extensionQuery(commandFrequency: Long?) =
+        Query.instance(QueryStrategyType.EXTENSION_QUERY).setExtension(setOf(1001L), commandFrequency)
 
     private fun preferences(
         stnEnabled: Boolean = false,
@@ -93,7 +95,7 @@ class AdjustmentsStrategyTest : TestSetup() {
         val preferences = preferences()
         every { dataLoggerSettings.instance() } returns preferences
 
-        val adjustments = strategy.findAdjustmentFor(QueryStrategyType.SHARED_QUERY, preferences)
+        val adjustments = strategy.findAdjustmentFor(query(QueryStrategyType.SHARED_QUERY), preferences)
 
         assertTrue(adjustments.isDebugEnabled)
         assertEquals(3, adjustments.errorsPolicy.numberOfRetries)
@@ -117,7 +119,7 @@ class AdjustmentsStrategyTest : TestSetup() {
         val preferences = preferences(metadataReadingEnabled = false, dtcEnabled = true)
         every { dataLoggerSettings.instance() } returns preferences
 
-        val adjustments = strategy.findAdjustmentFor(QueryStrategyType.SHARED_QUERY, preferences)
+        val adjustments = strategy.findAdjustmentFor(query(QueryStrategyType.SHARED_QUERY), preferences)
 
         assertFalse(adjustments.requestedGroups.contains(PIDsGroup.METADATA))
         assertTrue(adjustments.isVehicleMetadataVinReadingEnabled)
@@ -128,7 +130,7 @@ class AdjustmentsStrategyTest : TestSetup() {
         val preferences = preferences(metadataReadingEnabled = false, dtcEnabled = false)
         every { dataLoggerSettings.instance() } returns preferences
 
-        val adjustments = strategy.findAdjustmentFor(QueryStrategyType.SHARED_QUERY, preferences)
+        val adjustments = strategy.findAdjustmentFor(query(QueryStrategyType.SHARED_QUERY), preferences)
 
         assertFalse(adjustments.requestedGroups.contains(PIDsGroup.METADATA))
         assertFalse(adjustments.isVehicleMetadataVinReadingEnabled)
@@ -139,7 +141,7 @@ class AdjustmentsStrategyTest : TestSetup() {
         val preferences = preferences()
         every { dataLoggerSettings.instance() } returns preferences
 
-        val adjustments = strategy.findAdjustmentFor(QueryStrategyType.DRAG_RACING_QUERY, preferences)
+        val adjustments = strategy.findAdjustmentFor(query(QueryStrategyType.DRAG_RACING_QUERY), preferences)
 
         assertTrue(adjustments.isDebugEnabled)
         assertEquals(25L, adjustments.adaptiveTimeoutPolicy.commandFrequency)
@@ -153,7 +155,7 @@ class AdjustmentsStrategyTest : TestSetup() {
         val preferences = preferences(stnEnabled = true)
         every { dataLoggerSettings.instance() } returns preferences
 
-        val adjustments = strategy.findAdjustmentFor(QueryStrategyType.DRAG_RACING_QUERY, preferences)
+        val adjustments = strategy.findAdjustmentFor(query(QueryStrategyType.DRAG_RACING_QUERY), preferences)
 
         assertTrue(adjustments.overrides.containsKey(Pid.ATM_PRESSURE_PID_ID.id))
         assertTrue(adjustments.overrides.containsKey(Pid.AMBIENT_TEMP_PID_ID.id))
@@ -166,7 +168,7 @@ class AdjustmentsStrategyTest : TestSetup() {
         val preferences = preferences(stnEnabled = false)
         every { dataLoggerSettings.instance() } returns preferences
 
-        val adjustments = strategy.findAdjustmentFor(QueryStrategyType.DRAG_RACING_QUERY, preferences)
+        val adjustments = strategy.findAdjustmentFor(query(QueryStrategyType.DRAG_RACING_QUERY), preferences)
 
         assertTrue(adjustments.overrides.isEmpty())
     }
@@ -175,18 +177,17 @@ class AdjustmentsStrategyTest : TestSetup() {
     fun `an extension screen's query uses the command frequency it asks for`() {
         val preferences = preferences()
         every { dataLoggerSettings.instance() } returns preferences
-        ExtensionQuery.commandFrequency = 20
 
-        val adjustments = strategy.findAdjustmentFor(QueryStrategyType.EXTENSION_QUERY, preferences)
+        val adjustments = strategy.findAdjustmentFor(extensionQuery(20), preferences)
 
         assertEquals(20L, adjustments.adaptiveTimeoutPolicy.commandFrequency)
         // Everything else stays the default adjustments.
         assertEquals(20, adjustments.batchPolicy.otherModesBatchSize)
         assertTrue(adjustments.isCollectRawConnectorResponseEnabled)
-        // Only the extension's query: the shared one keeps the adapter setting.
+        // Only that query: the shared one keeps the adapter setting.
         assertEquals(
             15L,
-            strategy.findAdjustmentFor(QueryStrategyType.SHARED_QUERY, preferences).adaptiveTimeoutPolicy.commandFrequency
+            strategy.findAdjustmentFor(query(QueryStrategyType.SHARED_QUERY), preferences).adaptiveTimeoutPolicy.commandFrequency
         )
     }
 
@@ -195,16 +196,19 @@ class AdjustmentsStrategyTest : TestSetup() {
         val preferences = preferences()
         every { dataLoggerSettings.instance() } returns preferences
 
-        ExtensionQuery.commandFrequency = null
-        assertEquals(
-            15L,
-            strategy.findAdjustmentFor(QueryStrategyType.EXTENSION_QUERY, preferences).adaptiveTimeoutPolicy.commandFrequency
-        )
-        ExtensionQuery.commandFrequency = 0
-        assertEquals(
-            15L,
-            strategy.findAdjustmentFor(QueryStrategyType.EXTENSION_QUERY, preferences).adaptiveTimeoutPolicy.commandFrequency
-        )
+        assertEquals(15L, strategy.findAdjustmentFor(extensionQuery(null), preferences).adaptiveTimeoutPolicy.commandFrequency)
+        assertEquals(15L, strategy.findAdjustmentFor(extensionQuery(0), preferences).adaptiveTimeoutPolicy.commandFrequency)
+    }
+
+    @Test
+    fun `two extension queries keep their own rates`() {
+        val preferences = preferences()
+        every { dataLoggerSettings.instance() } returns preferences
+        val phone = extensionQuery(20)
+        val car = extensionQuery(8)
+
+        assertEquals(20L, strategy.findAdjustmentFor(phone, preferences).adaptiveTimeoutPolicy.commandFrequency)
+        assertEquals(8L, strategy.findAdjustmentFor(car, preferences).adaptiveTimeoutPolicy.commandFrequency)
     }
 
     // ObdMetrics' read on connect covers the default header only: with modules configured it left
@@ -218,7 +222,7 @@ class AdjustmentsStrategyTest : TestSetup() {
         every { DiagnosticRequestIDManager.getMappings() } returns
             listOf(DiagnosticMappingItem(1, "22", "DA10F1", "Engine ECU"))
 
-        val adjustments = strategy.findAdjustmentFor(QueryStrategyType.SHARED_QUERY, preferences)
+        val adjustments = strategy.findAdjustmentFor(query(QueryStrategyType.SHARED_QUERY), preferences)
 
         assertFalse(adjustments.requestedGroups.contains(PIDsGroup.DTC_READ))
         // The automatic clear is a separate setting and stays as it was.

@@ -22,6 +22,8 @@ import org.obd.graphs.bl.datalogger.dataLoggerSettings
 import org.obd.graphs.preferences.Prefs
 
 internal class DragRacingQueryStrategy : QueryStrategy() {
+    override fun commandFrequency(): Long = dataLoggerSettings.instance().dragRacingCommandFrequency
+
     override fun getPIDs(): MutableSet<Long> {
         if (!dataLoggerSettings.instance().gmeExtensionsEnabled) {
             return mutableSetOf(Pid.VEHICLE_SPEED_PID_ID.id, Pid.ENGINE_SPEED_PID_ID.id)

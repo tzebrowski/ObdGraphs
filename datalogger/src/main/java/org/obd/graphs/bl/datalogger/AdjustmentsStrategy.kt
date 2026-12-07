@@ -18,7 +18,7 @@ package org.obd.graphs.bl.datalogger
 
 import org.obd.graphs.DiagnosticRequestIDManager
 import org.obd.graphs.bl.datalogger.dtc.dtcScanModules
-import org.obd.graphs.bl.query.ExtensionQuery
+import org.obd.graphs.bl.query.Query
 import org.obd.graphs.bl.query.QueryStrategyType
 import org.obd.graphs.getContext
 import org.obd.metrics.api.model.AdaptiveTimeoutPolicy
@@ -35,24 +35,25 @@ import java.io.File
 
 internal class AdjustmentsStrategy {
     fun findAdjustmentFor(
-        strategy: QueryStrategyType,
+        query: Query,
         preferences: DataLoggerSettings = dataLoggerSettings.instance()
-    ): Adjustments =
-        when (strategy) {
-            QueryStrategyType.DRAG_RACING_QUERY -> getDragRacingAdjustments(preferences = preferences)
-            QueryStrategyType.EXTENSION_QUERY ->
-                getDefaultAdjustments(
-                    preferences = preferences,
-                    commandFrequency = extensionCommandFrequency(preferences)
-                )
-            else -> getDefaultAdjustments(preferences = preferences)
+    ): Adjustments {
+        val commandFrequency = commandFrequencyOf(query, preferences)
+        return when (query.getStrategy()) {
+            QueryStrategyType.DRAG_RACING_QUERY -> getDragRacingAdjustments(preferences, commandFrequency)
+            else -> getDefaultAdjustments(preferences, commandFrequency)
         }
+    }
 
-    // An extension screen may ask for its own rate; ObdMetrics divides 1000 by it, so it must stay positive.
-    private fun extensionCommandFrequency(preferences: DataLoggerSettings): Long =
-        ExtensionQuery.commandFrequency?.takeIf { it > 0 } ?: preferences.adapter.commandFrequency
+    // A query may run at its own rate (drag racing, extension screens); ObdMetrics divides 1000 by it, so it
+    // must stay positive.
+    private fun commandFrequencyOf(query: Query, preferences: DataLoggerSettings): Long =
+        query.getCommandFrequency()?.takeIf { it > 0 } ?: preferences.adapter.commandFrequency
 
-    private fun getDragRacingAdjustments(preferences: DataLoggerSettings): Adjustments {
+    private fun getDragRacingAdjustments(
+        preferences: DataLoggerSettings,
+        commandFrequency: Long
+    ): Adjustments {
         var builder =
             Adjustments
                 .builder()
@@ -102,7 +103,7 @@ internal class AdjustmentsStrategy {
                         .builder()
                         .enabled(preferences.adapter.adaptiveConnectionEnabled)
                         .checkInterval(5000)
-                        .commandFrequency(preferences.dragRacingCommandFrequency)
+                        .commandFrequency(commandFrequency)
                         .minimumTimeout(10)
                         .build()
                 )
@@ -126,7 +127,7 @@ internal class AdjustmentsStrategy {
 
     private fun getDefaultAdjustments(
         preferences: DataLoggerSettings,
-        commandFrequency: Long = preferences.adapter.commandFrequency
+        commandFrequency: Long
     ) =
         Adjustments
             .builder()

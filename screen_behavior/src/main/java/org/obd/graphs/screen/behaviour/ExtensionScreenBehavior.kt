@@ -17,7 +17,6 @@
 package org.obd.graphs.screen.behaviour
 
 import org.obd.graphs.bl.collector.MetricsCollector
-import org.obd.graphs.bl.query.ExtensionQuery
 import org.obd.graphs.bl.query.QueryStrategyType
 import org.obd.graphs.renderer.api.ScreenExtension
 import org.obd.graphs.renderer.api.ScreenSettings
@@ -33,8 +32,7 @@ internal class ExtensionScreenBehavior(
     override fun queryStrategyType() = QueryStrategyType.EXTENSION_QUERY
 
     override fun syncFilters() {
-        ExtensionQuery.pids = extension.queryPids()
-        ExtensionQuery.commandFrequency = extension.commandFrequency()
+        query.setExtension(extension.queryPids(), extension.commandFrequency())
         super.syncFilters()
     }
 }

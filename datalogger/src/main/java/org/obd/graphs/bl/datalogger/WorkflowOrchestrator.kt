@@ -312,7 +312,7 @@ internal class WorkflowOrchestrator internal constructor() {
                 LOG_TAG,
                 "Stating collecting process. Strategy: ${query.getStrategy()}. Selected PIDs: ${dataLoggerQuery.pids}"
             )
-            val adjustments = adjustmentsStrategy.findAdjustmentFor(query.getStrategy())
+            val adjustments = adjustmentsStrategy.findAdjustmentFor(query)
             val init = init()
 
             ConnectionManager.obtain(pidDefinitionRegistry(), dataLoggerQuery, adjustments, init)
@@ -406,7 +406,7 @@ internal class WorkflowOrchestrator internal constructor() {
             currentQuery = query
             val init = init()
             val dataLoggerQuery = org.obd.metrics.api.model.Query.builder().pids(query.getIDs()).build()
-            val adjustments = adjustmentsStrategy.findAdjustmentFor(query.getStrategy())
+            val adjustments = adjustmentsStrategy.findAdjustmentFor(query)
 
             ConnectionManager.obtain(pidDefinitionRegistry(), dataLoggerQuery, adjustments, init)?.run {
                 Log.i(
@@ -441,7 +441,7 @@ internal class WorkflowOrchestrator internal constructor() {
 
             val dataLoggerQuery =
                 org.obd.metrics.api.model.Query.builder().pids(query.getIDs()).build()
-            val adjustments = adjustmentsStrategy.findAdjustmentFor(query.getStrategy())
+            val adjustments = adjustmentsStrategy.findAdjustmentFor(query)
 
             val status = workflow.updateQuery(
                 dataLoggerQuery,

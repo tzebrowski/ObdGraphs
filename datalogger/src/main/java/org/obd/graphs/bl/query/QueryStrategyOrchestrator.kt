@@ -119,5 +119,12 @@ internal class QueryStrategyOrchestrator :
             setStrategy(QueryStrategyType.SHARED_QUERY)
         }
 
+    override fun setExtension(pids: Set<Long>, commandFrequency: Long?): Query {
+        (strategies[QueryStrategyType.EXTENSION_QUERY] as ExtensionQueryStrategy).set(pids, commandFrequency)
+        return this
+    }
+
+    override fun getCommandFrequency(): Long? = strategies[strategy]?.commandFrequency()
+
     private fun isIndividualQuerySelected() = dataLoggerSettings.instance().adapter.individualQueryStrategyEnabled
 }
