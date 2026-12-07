@@ -18,6 +18,7 @@ package org.obd.graphs.bl.datalogger
 
 import org.obd.graphs.DiagnosticRequestIDManager
 import org.obd.graphs.bl.datalogger.dtc.dtcScanModules
+import org.obd.graphs.bl.query.ExtensionQuery
 import org.obd.graphs.bl.query.QueryStrategyType
 import org.obd.graphs.getContext
 import org.obd.metrics.api.model.AdaptiveTimeoutPolicy
@@ -39,8 +40,17 @@ internal class AdjustmentsStrategy {
     ): Adjustments =
         when (strategy) {
             QueryStrategyType.DRAG_RACING_QUERY -> getDragRacingAdjustments(preferences = preferences)
+            QueryStrategyType.EXTENSION_QUERY ->
+                getDefaultAdjustments(
+                    preferences = preferences,
+                    commandFrequency = extensionCommandFrequency(preferences)
+                )
             else -> getDefaultAdjustments(preferences = preferences)
         }
+
+    // An extension screen may ask for its own rate; ObdMetrics divides 1000 by it, so it must stay positive.
+    private fun extensionCommandFrequency(preferences: DataLoggerSettings): Long =
+        ExtensionQuery.commandFrequency?.takeIf { it > 0 } ?: preferences.adapter.commandFrequency
 
     private fun getDragRacingAdjustments(preferences: DataLoggerSettings): Adjustments {
         var builder =
@@ -114,7 +124,10 @@ internal class AdjustmentsStrategy {
         return builder.build()
     }
 
-    private fun getDefaultAdjustments(preferences: DataLoggerSettings) =
+    private fun getDefaultAdjustments(
+        preferences: DataLoggerSettings,
+        commandFrequency: Long = preferences.adapter.commandFrequency
+    ) =
         Adjustments
             .builder()
             .sniffing(SniffingPolicy.builder().enabled(false).build())
@@ -185,7 +198,7 @@ internal class AdjustmentsStrategy {
                     .builder()
                     .enabled(preferences.adapter.adaptiveConnectionEnabled)
                     .checkInterval(5000)
-                    .commandFrequency(preferences.adapter.commandFrequency)
+                    .commandFrequency(commandFrequency)
                     .minimumTimeout(10)
                     .build()
             ).build()

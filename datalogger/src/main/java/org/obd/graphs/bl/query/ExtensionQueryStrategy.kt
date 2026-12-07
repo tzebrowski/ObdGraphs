@@ -23,6 +23,10 @@ package org.obd.graphs.bl.query
 object ExtensionQuery {
     @Volatile
     var pids: Set<Long> = emptySet()
+
+    /** Its `ScreenExtension.commandFrequency()`: query rounds per second, null = the adapter setting. */
+    @Volatile
+    var commandFrequency: Long? = null
 }
 
 /** Fixed query of an extension screen: [ExtensionQuery.pids]; collector updates do not change it. */

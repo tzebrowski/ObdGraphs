@@ -34,6 +34,7 @@ internal class ExtensionScreenBehavior(
 
     override fun syncFilters() {
         ExtensionQuery.pids = extension.queryPids()
+        ExtensionQuery.commandFrequency = extension.commandFrequency()
         super.syncFilters()
     }
 }

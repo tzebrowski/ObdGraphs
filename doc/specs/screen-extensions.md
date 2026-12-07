@@ -83,5 +83,5 @@ opens Giulia instead of crashing.
 
 ## Out of scope
 
-* Extension settings screens and user-selectable PIDs.
+* User-selectable PIDs. (Extension settings screens and the query rate: `doc/specs/screen-extension-settings.md`.)
 * Loading extensions at runtime from outside the APK (not allowed by Play policy).

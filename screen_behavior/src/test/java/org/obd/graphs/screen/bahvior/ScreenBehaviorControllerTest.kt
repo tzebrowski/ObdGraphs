@@ -108,6 +108,7 @@ internal class ScreenBehaviorControllerTest: TestSetup() {
         val query = behavior.query()
         assertEquals(QueryStrategyType.EXTENSION_QUERY, query.getStrategy())
         assertEquals(setOf(1001L, 1002L), ExtensionQuery.pids)
+        assertEquals(20L, ExtensionQuery.commandFrequency)
         assertTrue(Modules.getExtensionModules().contains("fake.json"))
     }
 }

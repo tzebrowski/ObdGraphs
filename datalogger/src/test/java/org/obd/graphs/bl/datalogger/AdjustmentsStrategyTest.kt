@@ -29,6 +29,7 @@ import org.junit.runner.RunWith
 import org.obd.graphs.DiagnosticMappingItem
 import org.obd.graphs.DiagnosticRequestIDManager
 import org.obd.graphs.bl.TestSetup
+import org.obd.graphs.bl.query.ExtensionQuery
 import org.obd.graphs.bl.query.QueryStrategyType
 import org.obd.metrics.pid.PIDsGroup
 import org.robolectric.RobolectricTestRunner
@@ -49,7 +50,10 @@ class AdjustmentsStrategyTest : TestSetup() {
     }
 
     @After
-    fun tearDown() = unmockkAll()
+    fun tearDown() {
+        ExtensionQuery.commandFrequency = null
+        unmockkAll()
+    }
 
     private fun preferences(
         stnEnabled: Boolean = false,
@@ -165,6 +169,42 @@ class AdjustmentsStrategyTest : TestSetup() {
         val adjustments = strategy.findAdjustmentFor(QueryStrategyType.DRAG_RACING_QUERY, preferences)
 
         assertTrue(adjustments.overrides.isEmpty())
+    }
+
+    @Test
+    fun `an extension screen's query uses the command frequency it asks for`() {
+        val preferences = preferences()
+        every { dataLoggerSettings.instance() } returns preferences
+        ExtensionQuery.commandFrequency = 20
+
+        val adjustments = strategy.findAdjustmentFor(QueryStrategyType.EXTENSION_QUERY, preferences)
+
+        assertEquals(20L, adjustments.adaptiveTimeoutPolicy.commandFrequency)
+        // Everything else stays the default adjustments.
+        assertEquals(20, adjustments.batchPolicy.otherModesBatchSize)
+        assertTrue(adjustments.isCollectRawConnectorResponseEnabled)
+        // Only the extension's query: the shared one keeps the adapter setting.
+        assertEquals(
+            15L,
+            strategy.findAdjustmentFor(QueryStrategyType.SHARED_QUERY, preferences).adaptiveTimeoutPolicy.commandFrequency
+        )
+    }
+
+    @Test
+    fun `an extension screen without its own rate, or with no valid one, keeps the adapter setting`() {
+        val preferences = preferences()
+        every { dataLoggerSettings.instance() } returns preferences
+
+        ExtensionQuery.commandFrequency = null
+        assertEquals(
+            15L,
+            strategy.findAdjustmentFor(QueryStrategyType.EXTENSION_QUERY, preferences).adaptiveTimeoutPolicy.commandFrequency
+        )
+        ExtensionQuery.commandFrequency = 0
+        assertEquals(
+            15L,
+            strategy.findAdjustmentFor(QueryStrategyType.EXTENSION_QUERY, preferences).adaptiveTimeoutPolicy.commandFrequency
+        )
     }
 
     // ObdMetrics' read on connect covers the default header only: with modules configured it left
