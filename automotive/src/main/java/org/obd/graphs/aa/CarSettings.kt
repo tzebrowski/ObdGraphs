@@ -76,10 +76,10 @@ private data class DataPrefs(val virtualScreenPrefixKey: String,
                              val fontSizeKey: String)
 
 private const val LOG_TAG = "CAR_SETTINGS"
+private const val PREF_AA_SORT_ORDER_ENABLED = "pref.aa.virtual_screens.sort_order.enabled"
 
 class CarSettings(private val carContext: CarContext) : ScreenSettings {
 
-    private var itemsSortOrder: Map<Long, Int>? = emptyMap()
     private val dragRacingScreenSettings = DragRacingScreenSettings()
     private val colorTheme = ColorTheme()
 
@@ -94,8 +94,8 @@ class CarSettings(private val carContext: CarContext) : ScreenSettings {
         override fun getFontSize(): Int = Prefs.getS("${dataPrefs.fontSizeKey}.${getCurrentVirtualScreenId(dataPrefs)}", DEFAULT_FONT_SIZE).toInt()
         override fun setVirtualScreen(id: Int) = setVirtualScreenById(dataPrefs=dataPrefs, screenId=id)
         override fun getVirtualScreen(): Int =  getCurrentVirtualScreenId(dataPrefs)
-        override fun isPIDsSortOrderEnabled(): Boolean = Prefs.getBoolean("pref.aa.virtual_screens.sort_order.enabled", false)
-        override fun getPIDsSortOrder(): Map<Long, Int>? = if (isPIDsSortOrderEnabled()) itemsSortOrder else null
+        override fun isPIDsSortOrderEnabled(): Boolean = Prefs.getBoolean(PREF_AA_SORT_ORDER_ENABLED, false)
+        override fun getPIDsSortOrder(): Map<Long, Int>? = sortOrderOf(dataPrefs)
     }
 
     private val giuliaScreenSettings = object:  GiuliaScreenSettings(){
@@ -109,8 +109,8 @@ class CarSettings(private val carContext: CarContext) : ScreenSettings {
         override fun getFontSize(): Int = Prefs.getS("${dataPrefs.fontSizeKey}.${getCurrentVirtualScreenId(dataPrefs)}", DEFAULT_FONT_SIZE).toInt()
         override fun setVirtualScreen(id: Int) = setVirtualScreenById(screenId=id, dataPrefs=dataPrefs)
         override fun getVirtualScreen(): Int =  getCurrentVirtualScreenId(dataPrefs)
-        override fun isPIDsSortOrderEnabled(): Boolean = Prefs.getBoolean("pref.aa.virtual_screens.sort_order.enabled", false)
-        override fun getPIDsSortOrder(): Map<Long, Int>? = if (isPIDsSortOrderEnabled()) itemsSortOrder else null
+        override fun isPIDsSortOrderEnabled(): Boolean = Prefs.getBoolean(PREF_AA_SORT_ORDER_ENABLED, false)
+        override fun getPIDsSortOrder(): Map<Long, Int>? = sortOrderOf(dataPrefs)
     }
 
     private val tripInfoScreenSettings = TripInfoScreenSettings()
@@ -235,19 +235,19 @@ class CarSettings(private val carContext: CarContext) : ScreenSettings {
         val value = "${dataPrefs.virtualScreenPrefixKey}${screenId}"
         Prefs.updateString(dataPrefs.currentVirtualScreenKey, value)
         Prefs.updateStringSet(dataPrefs.selectedPIDsKey, Prefs.getStringSet(value).toList())
-        itemsSortOrder = loadItemsSortOrder(value)
     }
 
-    fun initItemsSortOrder() {
-        itemsSortOrder = loadItemsSortOrder(getCurrentVirtualScreen(giuliaScreenSettings.dataPrefs))
-    }
+    // Read on every filter sync, from the screen's own current virtual screen: a single field shared by Giulia and
+    // Gauge, reloaded with Giulia's order on every template refresh, put Giulia's order on the gauges.
+    private fun sortOrderOf(dataPrefs: DataPrefs): Map<Long, Int>? =
+        if (Prefs.getBoolean(PREF_AA_SORT_ORDER_ENABLED, false)) loadItemsSortOrder(getCurrentVirtualScreen(dataPrefs)) else null
 
     fun isVirtualScreenEnabled(id: Int): Boolean = Prefs.getBoolean("pref.aa.virtual_screens.enabled.$id", true)
 
     fun getScreenTemplate(): ScreenTemplateType = ScreenTemplateType.NAV
 
     private fun getCurrentVirtualScreenId(dataPrefs: DataPrefs): Int = getCurrentVirtualScreen(dataPrefs).last().digitToInt()
-    private fun getCurrentVirtualScreen(dataPrefs: DataPrefs): String = Prefs.getS(dataPrefs.currentVirtualScreenKey, "pref.aa.pids.profile_1")
+    private fun getCurrentVirtualScreen(dataPrefs: DataPrefs): String = Prefs.getS(dataPrefs.currentVirtualScreenKey, "${dataPrefs.virtualScreenPrefixKey}1")
 
     private fun loadItemsSortOrder(key: String) = ViewPreferencesSerializer("${key}.view.settings").getItemsSortOrder()
 
