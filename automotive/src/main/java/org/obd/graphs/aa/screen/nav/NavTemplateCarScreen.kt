@@ -344,8 +344,6 @@ internal class NavTemplateCarScreen(
 
     override fun onGetTemplate(): Template =
         try {
-            settings.initItemsSortOrder()
-
             if (settings.isConnectionDialogEnabled() && DataLoggerRepository.status() == WorkflowStatus.Connecting) {
                 NavigationTemplate
                     .Builder()
