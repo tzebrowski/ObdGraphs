@@ -17,17 +17,21 @@
 package org.obd.graphs.bl.query
 
 /**
- * The PIDs of the screen extension being shown (`ScreenExtension.queryPids()`), set by its screen behavior before
- * the query is built. One strategy serves every extension, so [QueryStrategyType] stays closed.
+ * Fixed query of an extension screen: the PIDs and command frequency its screen behavior sets through
+ * [Query.setExtension]; collector updates do not change it. One strategy serves every extension, so
+ * [QueryStrategyType] stays closed.
  */
-object ExtensionQuery {
-    @Volatile
-    var pids: Set<Long> = emptySet()
-}
-
-/** Fixed query of an extension screen: [ExtensionQuery.pids]; collector updates do not change it. */
 internal class ExtensionQueryStrategy : QueryStrategy() {
+    private var commandFrequency: Long? = null
+
+    fun set(newPIDs: Set<Long>, commandFrequency: Long?) {
+        super.update(newPIDs)
+        this.commandFrequency = commandFrequency
+    }
+
     override fun update(newPIDs: Set<Long>) {}
 
-    override fun getPIDs(): MutableSet<Long> = ExtensionQuery.pids.toMutableSet()
+    override fun getPIDs(): MutableSet<Long> = pids.toMutableSet()
+
+    override fun commandFrequency(): Long? = commandFrequency
 }

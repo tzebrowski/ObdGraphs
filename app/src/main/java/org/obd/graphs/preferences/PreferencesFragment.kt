@@ -54,6 +54,7 @@ import org.obd.graphs.preferences.readiness.ReadinessDialogFragment
 import org.obd.graphs.preferences.readiness.ReadinessListPreferences
 import org.obd.graphs.preferences.trips.TripLogListDialogFragment
 import org.obd.graphs.preferences.trips.TripsListPreferences
+import org.obd.graphs.renderer.api.ScreenExtensions
 import org.obd.graphs.sendBroadcastEvent
 import org.obd.graphs.ui.common.onDoubleClickListener
 import org.obd.graphs.ui.gauge.gaugeVirtualScreenPreferences
@@ -174,10 +175,15 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             setPreferencesFromResource(R.xml.preferences, rootKey)
         } else {
             requireArguments().getString(PREFERENCE_SCREEN_KEY)?.let {
+                if (extensionIdOfPreferencesKey(it) != null) {
+                    setExtensionPreferences(it)
+                    return
+                }
                 setPreferencesFromResource(
                     R.xml.preferences,
                     it
                 )
+                if (it == PREFERENCE_SCREEN_KEY_VIEWS) addExtensionEntries()
                 if (savedInstanceState == null) {
                     if (Log.isLoggable(LOG_KEY, Log.DEBUG)) {
                         Log.d(LOG_KEY, "Loading Pref Screen for key=$it. Opening the dialog window.")
@@ -187,6 +193,38 @@ class PreferencesFragment : PreferenceFragmentCompat() {
                     if (requireArguments().getBoolean(PREFERENCE_SCREEN_OPEN_DIALOG)) openScreenDialogFor(it)
                 }
             }
+        }
+    }
+
+    // A screen extension's own settings XML; an extension no longer in the build falls back to the root screen.
+    private fun setExtensionPreferences(key: String) {
+        val extension = extensionIdOfPreferencesKey(key)?.let { ScreenExtensions.find(it) }
+        val xml = extension?.preferences()
+        if (extension == null || xml == null) {
+            Log.w(LOG_KEY, "No settings for the screen extension of key=$key")
+            setPreferencesFromResource(R.xml.preferences, null)
+            return
+        }
+        setPreferencesFromResource(xml, null)
+        preferenceScreen.title = extension.title(requireContext())
+    }
+
+    // One entry per screen extension with settings, after the built-in views.
+    private fun addExtensionEntries() {
+        ScreenExtensions.all().filter { it.preferences() != null }.forEach { extension ->
+            val key = extensionPreferencesKey(extension.identity.id())
+            preferenceScreen.addPreference(
+                Preference(requireContext()).apply {
+                    this.key = key
+                    title = extension.title(requireContext())
+                    isPersistent = false
+                    setOnPreferenceClickListener {
+                        sendBroadcastEvent(TOOLBAR_SHOW)
+                        navigateToPreferencesScreen(key)
+                        true
+                    }
+                }
+            )
         }
     }
 

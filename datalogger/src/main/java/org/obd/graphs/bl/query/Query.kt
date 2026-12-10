@@ -25,6 +25,16 @@ interface Query : java.io.Serializable {
     fun filterBy(filter: String): Set<Long>
     fun apply(filter: String): Query
     fun apply(filter: Set<Long>): Query
+
+    /**
+     * Sets this query's extension screen part (`EXTENSION_QUERY`): its fixed PIDs and its own command frequency
+     * (query rounds per second, null = the adapter setting). Kept per query, so each screen behavior (phone,
+     * Android Auto) and the copy sent to the data logger carry their own.
+     */
+    fun setExtension(pids: Set<Long>, commandFrequency: Long?): Query
+
+    /** Command frequency the current strategy asks for, null = the adapter setting. */
+    fun getCommandFrequency(): Long?
     companion object {
         fun instance(queryStrategyType: QueryStrategyType = QueryStrategyType.SHARED_QUERY): Query = QueryStrategyOrchestrator().apply {
             setStrategy(queryStrategyType)

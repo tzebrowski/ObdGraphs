@@ -29,4 +29,7 @@ internal open class QueryStrategy(
     open fun getDefaultPIDs(): Set<Long> = emptySet()
 
     open fun getPIDs(): MutableSet<Long> = pids
+
+    /** Query rounds per second this strategy runs at, null = the adapter setting (`pref.adapter.command.freq`). */
+    open fun commandFrequency(): Long? = null
 }

@@ -59,6 +59,20 @@ interface ScreenExtension {
     /** Phone frame rate (frames per second). */
     fun frameRate(): Int = 10
 
+    /**
+     * Query rounds per second while the screen is shown: the adapter's pause between two rounds is 1000 / this ms
+     * (`AdaptiveTimeoutPolicy.commandFrequency`). Null keeps the adapter setting (`pref.adapter.command.freq`).
+     * Read each time the screen's query is sent, so it may come from the extension's own settings.
+     */
+    fun commandFrequency(): Long? = null
+
+    /**
+     * XML resource of the screen's settings (a `PreferenceScreen` of androidx.preference), or null for none.
+     * Listed under Settings > Views by the screen's title; values go to the app's default shared preferences. One
+     * level only (categories, no nested `PreferenceScreen`): a nested screen is looked up in the app's own XML.
+     */
+    fun preferences(): Int? = null
+
     fun createRenderer(
         context: Context,
         settings: ScreenSettings,

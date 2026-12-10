@@ -41,6 +41,8 @@ class FakeScreenExtension : ScreenExtension {
 
     override fun registryModules(): Map<String, String> = mapOf("fake.json" to "Fake module")
 
+    override fun commandFrequency(): Long = 20
+
     override fun createRenderer(
         context: Context,
         settings: ScreenSettings,

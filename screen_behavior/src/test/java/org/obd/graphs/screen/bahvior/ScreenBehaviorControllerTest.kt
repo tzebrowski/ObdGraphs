@@ -21,7 +21,6 @@ import org.junit.Before
 import org.junit.Test
 import org.obd.graphs.Modules
 import org.obd.graphs.bl.collector.MetricsCollector
-import org.obd.graphs.bl.query.ExtensionQuery
 import org.obd.graphs.bl.query.QueryStrategyType
 import org.obd.graphs.renderer.api.*
 import org.obd.graphs.screen.behaviour.ScreenBehaviorController
@@ -107,7 +106,8 @@ internal class ScreenBehaviorControllerTest: TestSetup() {
 
         val query = behavior.query()
         assertEquals(QueryStrategyType.EXTENSION_QUERY, query.getStrategy())
-        assertEquals(setOf(1001L, 1002L), ExtensionQuery.pids)
+        assertTrue(query.getIDs().containsAll(setOf(1001L, 1002L)))
+        assertEquals(20L, query.getCommandFrequency())
         assertTrue(Modules.getExtensionModules().contains("fake.json"))
     }
 }

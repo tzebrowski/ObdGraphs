@@ -21,6 +21,7 @@ import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +32,10 @@ import org.obd.graphs.bl.datalogger.Pid
 import org.obd.graphs.bl.datalogger.dataLoggerSettings
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.ObjectInputStream
+import java.io.ObjectOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
@@ -160,5 +165,45 @@ class QueryStrategyOrchestratorTest : TestSetup() {
         orchestrator.apply(setOf(8L, 9L))
 
         assertEquals(QueryStrategyType.SHARED_QUERY, orchestrator.getStrategy())
+    }
+
+    @Test
+    fun `an extension query carries its own PIDs and rate, kept per query`() {
+        val first = QueryStrategyOrchestrator().setStrategy(QueryStrategyType.EXTENSION_QUERY).setExtension(setOf(1L, 2L), 20)
+        val second = QueryStrategyOrchestrator().setStrategy(QueryStrategyType.EXTENSION_QUERY).setExtension(setOf(3L), null)
+
+        assertEquals(setOf(1L, 2L), first.getIDs())
+        assertEquals(20L, first.getCommandFrequency())
+        assertEquals(setOf(3L), second.getIDs())
+        assertNull(second.getCommandFrequency())
+        // Collector updates do not change an extension's fixed PIDs.
+        first.update(setOf(99L))
+        assertEquals(setOf(1L, 2L), first.getIDs())
+    }
+
+    @Test
+    fun `the rate is the current strategy's`() {
+        orchestrator.setExtension(setOf(1L), 20)
+        assertNull(orchestrator.getCommandFrequency())
+
+        every { dataLoggerSettings.instance() } returns DataLoggerSettings(dragRacingCommandFrequency = 12)
+        orchestrator.setStrategy(QueryStrategyType.DRAG_RACING_QUERY)
+        assertEquals(12L, orchestrator.getCommandFrequency())
+
+        orchestrator.setStrategy(QueryStrategyType.EXTENSION_QUERY)
+        assertEquals(20L, orchestrator.getCommandFrequency())
+    }
+
+    // The query reaches the data logger service as a Serializable Intent extra.
+    @Test
+    fun `a serialized extension query keeps its PIDs and rate`() {
+        val query: Query = QueryStrategyOrchestrator().setStrategy(QueryStrategyType.EXTENSION_QUERY).setExtension(setOf(1L, 2L), 20)
+
+        val bytes = ByteArrayOutputStream().also { ObjectOutputStream(it).use { out -> out.writeObject(query) } }.toByteArray()
+        val copy = ObjectInputStream(ByteArrayInputStream(bytes)).use { it.readObject() } as Query
+
+        assertEquals(QueryStrategyType.EXTENSION_QUERY, copy.getStrategy())
+        assertEquals(setOf(1L, 2L), copy.getIDs())
+        assertEquals(20L, copy.getCommandFrequency())
     }
 }

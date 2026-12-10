@@ -201,6 +201,10 @@ gives the timestamped jar name; a CI run started before that timestamp cannot se
 * Modules come in via the Gradle property `obdgraphs.private.dir` (`settings.gradle`). **`local.properties` is
   tracked here despite `.gitignore`**: never put that path (or anything private) in it; use `~/.gradle/gradle.properties`.
 * Extension renderers use `api/ScreenChrome` (the drawer base classes stay `internal`).
+* `commandFrequency()` = the extension query's pause rate (1000/value ms between rounds). Per-query state lives IN
+  the `Query` (`setExtension`, `QueryStrategy.commandFrequency()`, read by `AdjustmentsStrategy.findAdjustmentFor(query)`),
+  never in a global: phone and AA have separate queries and the service gets a serialized copy; `preferences()` = a one-level settings XML listed under Settings > Views (key
+  `pref.extension.<id>`). Spec `doc/specs/screen-extension-settings.md`.
 * `SurfaceRendererFragment`'s screen/settings are overridable properties and `renderingThread` is lazy: an
   extension fragment learns its screen only from its arguments, after construction.
 
