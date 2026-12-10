@@ -63,7 +63,10 @@ When writing new tests, use the natively provided libraries within the `androidT
 > `:app` targets JVM 1.8, and mockk 1.13 inline functions need 11. `:datalogger` does have a local JVM suite under `src/test` running on
 > Robolectric (`./gradlew :datalogger:testDebugUnitTest`). `:screen_renderer` has plain JUnit
 > tests for pure layout logic (`./gradlew :screen_renderer:testDebugUnitTest`) — keep Canvas-free
-> logic in testable functions such as `TripInfoMetrics`. Other modules define only
+> logic in testable functions such as `TripInfoMetrics`. `:automotive` has a plain JUnit suite
+> (`./gradlew :automotive:testDebugUnitTest`, mockk 1.12.8, `returnDefaultValues`): `Prefs` is set once per JVM via
+> `setPreferencesContext` with a mocked `Context`, and `CarSettings` needs `setActivityContext` (its colour constants
+> resolve through it). Other modules define only
 > `androidTestImplementation`, so a new local suite there needs `testImplementation` added first.
 
 **Every new feature ships with a spec** in `doc/specs/<feature>.md`, staged with the change — not
@@ -158,6 +161,11 @@ gives the timestamped jar name; a CI run started before that timestamp cannot se
   }
   ```
   Pass the wrapper to the drawer; nested drawers created from it (e.g. `TripInfoDrawer`'s internal `GiuliaDrawer`) inherit the override. Prefer this over adding screen-specific branches in `AbstractDrawer`/`GiuliaDrawer`.
+
+* **AA PID sort order is read per screen, never cached** (`CarSettings.sortOrderOf`, spec
+  `doc/specs/aa-pid-sort-order.md`). One `itemsSortOrder` shared by Giulia and Gauge, reloaded with Giulia's order
+  in `onGetTemplate()`, put Giulia's order on the gauges after every template refresh (a car notification was
+  enough). `onGetTemplate` runs whenever the host wants it: keep state loading out of it.
 
 ### Trip Info screen (AA + phone)
 * Files: `renderer/trip/TripInfoSurfaceRenderer.kt`, `TripInfoDrawer.kt` (layout + `TripInfoLayoutCache`), `TripInfoDetails.kt`; query in `datalogger/.../query/TripInfoQueryStrategy.kt`. There is no class named `TripInfoRenderer`.
