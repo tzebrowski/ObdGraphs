@@ -174,6 +174,10 @@ cache does not cover `~/.m2`, so each run re-downloaded ~160 MB per SDK and one 
   `doc/specs/aa-pid-sort-order.md`). One `itemsSortOrder` shared by Giulia and Gauge, reloaded with Giulia's order
   in `onGetTemplate()`, put Giulia's order on the gauges after every template refresh (a car notification was
   enough). `onGetTemplate` runs whenever the host wants it: keep state loading out of it.
+* **One switch for drag-and-drop PID order, phone and AA:** `isPidCustomOrderEnabled()` (`:common`, key
+  `pref.pids.custom_order.enabled`, spec `doc/specs/pid-custom-order-setting.md`). The old AA key
+  `pref.aa.virtual_screens.sort_order.enabled` is migrated on every read (old profiles can restore it) - never read it
+  directly. Which dialogs gate dragging on it: `PidDefinitionDialogMode.dragOrderFollowsCustomOrderSetting`.
 
 ### Trip Info screen (AA + phone)
 * Files: `renderer/trip/TripInfoSurfaceRenderer.kt`, `TripInfoDrawer.kt` (layout + `TripInfoLayoutCache`), `TripInfoDetails.kt`; query in `datalogger/.../query/TripInfoQueryStrategy.kt`. There is no class named `TripInfoRenderer`.

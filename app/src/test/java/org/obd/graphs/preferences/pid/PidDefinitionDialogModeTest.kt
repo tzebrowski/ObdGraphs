@@ -28,4 +28,15 @@ class PidDefinitionDialogModeTest {
 
         assertEquals(listOf("trip_info", "performance"), warned)
     }
+
+    @Test
+    fun `only the screens gated by the custom PID order setting gate dragging`() {
+        val gated = listOf("graph", "gauge", "giulia", "aa")
+        listOf(
+            "edit", "alert", "trip_info", "trip_info_bottom", "performance", "performance_bottom", "low", "high",
+            "dashboard", "graph", "gauge", "giulia", "aa", "extension_x"
+        ).forEach {
+            assertEquals(it, it in gated, PidDefinitionDialogMode.fromString(it).dragOrderFollowsCustomOrderSetting)
+        }
+    }
 }
