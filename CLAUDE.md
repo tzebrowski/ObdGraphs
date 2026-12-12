@@ -139,6 +139,10 @@ Gradle needs JDK 17+ (Crashlytics plugin); the shell default may be JDK 11 and f
 kept EXCEPT packages named `obfuscated`. Never add a keep-all exception or turn shrinking on without keep rules for
 the reflection users (ObdMetrics codecs by class name, Jackson, `@XmlPreference`, Gson, Google APIs). Crashlytics
 mapping upload is off (plugin 3 needs google-services ≥ 4.4.1; only `obfuscated` classes are renamed).
+**R8 must stay in compat mode** (`android.enableR8.fullMode=false`, `gradle.properties`, pinned by `R8ConfigurationTest`).
+Full mode stripped every `@kotlin.Metadata` despite `-keepattributes *` and `-keep class kotlin.Metadata`; Jackson's
+`KotlinModule` then failed ("no Creators") on all Kotlin classes, release builds only - e.g. no PID sort order. A
+"works on the emulator / DHU, not on the phone" report: compare build types first, then grep logcat for reflection errors.
 
 CI "Unresolved reference" to a new ObdMetrics class while it builds locally = stale snapshot, not code.
 Locally `mavenLocal()` serves your own ObdMetrics install; CI restores a Gradle cache (`setup-java`
