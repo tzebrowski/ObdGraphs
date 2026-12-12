@@ -23,6 +23,7 @@ import androidx.car.app.CarContext
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -30,7 +31,8 @@ import org.obd.graphs.ViewPreferencesSerializer
 import org.obd.graphs.preferences.setPreferencesContext
 import org.obd.graphs.setActivityContext
 
-private const val SORT_ORDER_ENABLED = "pref.aa.virtual_screens.sort_order.enabled"
+private const val SORT_ORDER_ENABLED = "pref.pids.custom_order.enabled"
+private const val LEGACY_AA_SORT_ORDER_ENABLED = "pref.aa.virtual_screens.sort_order.enabled"
 private const val GIULIA_CURRENT = "pref.aa.pids.vs.current"
 private const val GAUGE_CURRENT = "pref.aa.gauge.pids.vs.current"
 
@@ -113,6 +115,53 @@ class CarSettingsSortOrderTest {
 
         assertNull(settings.getGaugeScreenSettings().getPIDsSortOrder())
         assertNull(settings.getGiuliaScreenSettings().getPIDsSortOrder())
+    }
+
+    @Test
+    fun `the AA screens follow the shared custom PID order setting`() {
+        prefs.values[SORT_ORDER_ENABLED] = true
+        storeOrder("pref.aa.gauge.pids.profile_1", 20L, 10L)
+
+        val settings = CarSettings(mockk(relaxed = true))
+
+        assertEquals(mapOf(20L to 0, 10L to 1), settings.getGaugeScreenSettings().getPIDsSortOrder())
+        assertEquals(true, settings.getGaugeScreenSettings().isPIDsSortOrderEnabled())
+    }
+
+    @Test
+    fun `an enabled former AA switch turns the shared setting on and is removed`() {
+        prefs.values.remove(SORT_ORDER_ENABLED)
+        prefs.values[LEGACY_AA_SORT_ORDER_ENABLED] = true
+        storeOrder("pref.aa.gauge.pids.profile_1", 20L, 10L)
+
+        val settings = CarSettings(mockk(relaxed = true))
+
+        assertEquals(mapOf(20L to 0, 10L to 1), settings.getGaugeScreenSettings().getPIDsSortOrder())
+        assertEquals(true, prefs.values[SORT_ORDER_ENABLED])
+        assertFalse(prefs.values.containsKey(LEGACY_AA_SORT_ORDER_ENABLED))
+    }
+
+    @Test
+    fun `a disabled former AA switch leaves the shared setting as it is`() {
+        prefs.values[SORT_ORDER_ENABLED] = true
+        prefs.values[LEGACY_AA_SORT_ORDER_ENABLED] = false
+        storeOrder("pref.aa.gauge.pids.profile_1", 20L, 10L)
+
+        val settings = CarSettings(mockk(relaxed = true))
+
+        assertEquals(mapOf(20L to 0, 10L to 1), settings.getGaugeScreenSettings().getPIDsSortOrder())
+        assertFalse(prefs.values.containsKey(LEGACY_AA_SORT_ORDER_ENABLED))
+    }
+
+    @Test
+    fun `a disabled former AA switch does not enable the order`() {
+        prefs.values[SORT_ORDER_ENABLED] = false
+        prefs.values[LEGACY_AA_SORT_ORDER_ENABLED] = false
+        storeOrder("pref.aa.gauge.pids.profile_1", 20L, 10L)
+
+        val settings = CarSettings(mockk(relaxed = true))
+
+        assertNull(settings.getGaugeScreenSettings().getPIDsSortOrder())
     }
 
     private fun storeOrder(

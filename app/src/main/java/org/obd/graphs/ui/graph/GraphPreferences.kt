@@ -21,7 +21,7 @@ import org.obd.graphs.ViewPreferencesSerializer
 import org.obd.graphs.bl.trip.tripVirtualScreenManager
 import org.obd.graphs.preferences.Prefs
 import org.obd.graphs.preferences.getS
-import org.obd.graphs.preferences.isEnabled
+import org.obd.graphs.preferences.isPidCustomOrderEnabled
 
 data class GraphPreferences(
     val xAxisStartMovingAfter: Float,
@@ -46,7 +46,7 @@ class GraphPreferencesReader {
         val cacheEnabled = Prefs.getBoolean("$prefixKey.cache.enabled", true)
 
         val sortOrder =
-            if (Prefs.isEnabled("pref.pids.custom_order.enabled")) {
+            if (isPidCustomOrderEnabled()) {
                 ViewPreferencesSerializer("${tripVirtualScreenManager.getVirtualScreenPrefKey()}.view.settings")
                     .getItemsSortOrder()
             } else {

@@ -30,7 +30,8 @@ Scope: `:automotive` (`CarSettings`, `NavTemplateCarScreen`). Phone screens alre
 
 ## Settings / keys touched
 
-- `pref.aa.virtual_screens.sort_order.enabled` (unchanged, default off): gate for both AA screens.
+- `pref.aa.virtual_screens.sort_order.enabled` (unchanged, default off): gate for both AA screens. Since replaced by the
+  shared `pref.pids.custom_order.enabled`, see `pid-custom-order-setting.md`.
 - Orders: `pref.aa.pids.profile_<n>.view.settings` (Giulia), `pref.aa.gauge.pids.profile_<n>.view.settings` (Gauge),
   written by the phone PID dialogs. Unchanged format.
 - Summary string `pref.aa.virtual_screens.sort_order.enabled_summary` (EN, PL): restart note replaced by "each

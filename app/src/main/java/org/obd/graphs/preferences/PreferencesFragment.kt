@@ -49,6 +49,7 @@ import org.obd.graphs.preferences.dtc.DiagnosticTroubleCodePreferenceDialogFragm
 import org.obd.graphs.preferences.metadata.VehicleMetadataListPreferences
 import org.obd.graphs.preferences.metadata.VehicleMetadataPreferenceDialogFragment
 import org.obd.graphs.preferences.pid.PidDefinitionDialogFragment
+import org.obd.graphs.preferences.pid.PidDefinitionDialogMode
 import org.obd.graphs.preferences.pid.PidDefinitionListPreferences
 import org.obd.graphs.preferences.readiness.ReadinessDialogFragment
 import org.obd.graphs.preferences.readiness.ReadinessListPreferences
@@ -113,24 +114,21 @@ class PreferencesFragment : PreferenceFragmentCompat() {
                     PREFERENCE_SCREEN_SOURCE_GRAPH -> {
                         openPIDsDialog(
                             tripVirtualScreenManager.getVirtualScreenPrefKey(),
-                            preference.source,
-                            dragReorderEnabled = Prefs.isEnabled("pref.pids.custom_order.enabled")
+                            preference.source
                         ) { navigateToScreen(R.id.nav_graph) }
                     }
 
                     PREFERENCE_SCREEN_SOURCE_GIULIA -> {
                         openPIDsDialog(
                             giuliaVirtualScreenPreferences.getVirtualScreenPrefKey(),
-                            preference.source,
-                            dragReorderEnabled = Prefs.isEnabled("pref.pids.custom_order.enabled")
+                            preference.source
                         ) { navigateToScreen(R.id.nav_giulia) }
                     }
 
                     PREFERENCE_SCREEN_SOURCE_GAUGE -> {
                         openPIDsDialog(
                             gaugeVirtualScreenPreferences.getVirtualScreenPrefKey(),
-                            preference.source,
-                            dragReorderEnabled = Prefs.isEnabled("pref.pids.custom_order.enabled")
+                            preference.source
                         ) { navigateToScreen(R.id.nav_gauge) }
                     }
 
@@ -171,6 +169,8 @@ class PreferencesFragment : PreferenceFragmentCompat() {
         savedInstanceState: Bundle?,
         rootKey: String?
     ) {
+        // Before the checkboxes read their values: shows the merged "Custom PID order" on its first display.
+        migrateLegacyPidOrderSetting()
         if (arguments == null) {
             setPreferencesFromResource(R.xml.preferences, rootKey)
         } else {
@@ -325,15 +325,13 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             PREFERENCE_SCREEN_KEY_GAUGE ->
                 openPIDsDialog(
                     gaugeVirtualScreenPreferences.getVirtualScreenPrefKey(),
-                    PREFERENCE_SCREEN_SOURCE_GAUGE,
-                    dragReorderEnabled = Prefs.isEnabled("pref.pids.custom_order.enabled")
+                    PREFERENCE_SCREEN_SOURCE_GAUGE
                 ) { navigateToScreen(R.id.nav_gauge) }
 
             PREFERENCE_SCREEN_KEY_GIULIA ->
                 openPIDsDialog(
                     giuliaVirtualScreenPreferences.getVirtualScreenPrefKey(),
-                    PREFERENCE_SCREEN_SOURCE_GIULIA,
-                    dragReorderEnabled = Prefs.isEnabled("pref.pids.custom_order.enabled")
+                    PREFERENCE_SCREEN_SOURCE_GIULIA
                 ) {
                     navigateToScreen(R.id.nav_giulia)
                 }
@@ -341,8 +339,7 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             PREFERENCE_SCREEN_KEY_GRAPH ->
                 openPIDsDialog(
                     tripVirtualScreenManager.getVirtualScreenPrefKey(),
-                    PREFERENCE_SCREEN_SOURCE_GRAPH,
-                    dragReorderEnabled = Prefs.isEnabled("pref.pids.custom_order.enabled")
+                    PREFERENCE_SCREEN_SOURCE_GRAPH
                 ) { navigateToScreen(R.id.nav_graph) }
         }
     }
@@ -351,14 +348,14 @@ class PreferencesFragment : PreferenceFragmentCompat() {
         key: String,
         source: String,
         orderPrefKey: String? = null,
-        dragReorderEnabled: Boolean = true,
         onDialogCloseListener: (() -> Unit) = {}
     ) {
         PidDefinitionDialogFragment(
             key = key,
             source = source,
             orderPrefKey = orderPrefKey,
-            dragReorderEnabled = dragReorderEnabled,
+            dragReorderEnabled =
+            !PidDefinitionDialogMode.fromString(source).dragOrderFollowsCustomOrderSetting || isPidCustomOrderEnabled(),
             onDialogCloseListener = onDialogCloseListener
         ).show(parentFragmentManager, null)
     }

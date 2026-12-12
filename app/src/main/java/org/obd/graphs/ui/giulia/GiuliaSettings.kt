@@ -20,7 +20,7 @@ import org.obd.graphs.ViewPreferencesSerializer
 import org.obd.graphs.preferences.Prefs
 import org.obd.graphs.preferences.getS
 import org.obd.graphs.preferences.getStringSet
-import org.obd.graphs.preferences.isEnabled
+import org.obd.graphs.preferences.isPidCustomOrderEnabled
 import org.obd.graphs.renderer.api.GiuliaScreenSettings
 import org.obd.graphs.renderer.api.ScreenSettings
 
@@ -31,7 +31,7 @@ class GiuliaSettings : ScreenSettings {
         object : GiuliaScreenSettings() {
             override fun getFontSize(): Int = giuliaVirtualScreenPreferences.getFontSize()
 
-            override fun isPIDsSortOrderEnabled(): Boolean = Prefs.isEnabled("pref.pids.custom_order.enabled")
+            override fun isPIDsSortOrderEnabled(): Boolean = isPidCustomOrderEnabled()
 
             override fun getPIDsSortOrder(): Map<Long, Int>? =
                 if (isPIDsSortOrderEnabled()) {

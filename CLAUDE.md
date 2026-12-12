@@ -139,12 +139,20 @@ Gradle needs JDK 17+ (Crashlytics plugin); the shell default may be JDK 11 and f
 kept EXCEPT packages named `obfuscated`. Never add a keep-all exception or turn shrinking on without keep rules for
 the reflection users (ObdMetrics codecs by class name, Jackson, `@XmlPreference`, Gson, Google APIs). Crashlytics
 mapping upload is off (plugin 3 needs google-services ≥ 4.4.1; only `obfuscated` classes are renamed).
+**R8 must stay in compat mode** (`android.enableR8.fullMode=false`, `gradle.properties`, pinned by `R8ConfigurationTest`).
+Full mode stripped every `@kotlin.Metadata` despite `-keepattributes *` and `-keep class kotlin.Metadata`; Jackson's
+`KotlinModule` then failed ("no Creators") on all Kotlin classes, release builds only - e.g. no PID sort order. A
+"works on the emulator / DHU, not on the phone" report: compare build types first, then grep logcat for reflection errors.
 
 CI "Unresolved reference" to a new ObdMetrics class while it builds locally = stale snapshot, not code.
 Locally `mavenLocal()` serves your own ObdMetrics install; CI restores a Gradle cache (`setup-java`
 `cache: gradle`) that trusts a cached `-SNAPSHOT` for 24 h. Hence `--refresh-dependencies` in
 `.github/workflows/build.yml`. Check the published jar first: the Sonatype `maven-metadata.xml`
 gives the timestamped jar name; a CI run started before that timestamp cannot see it.
+
+CI caches Robolectric's `android-all` jars (`~/.m2/repository/org/robolectric`, `build.yml`): `setup-java`'s Gradle
+cache does not cover `~/.m2`, so each run re-downloaded ~160 MB per SDK and one failed fetch (`MavenArtifactFetcher`
+... `IOException`) failed the run. That error is a download, not a test: re-run before debugging.
 
 ---
 
@@ -166,6 +174,10 @@ gives the timestamped jar name; a CI run started before that timestamp cannot se
   `doc/specs/aa-pid-sort-order.md`). One `itemsSortOrder` shared by Giulia and Gauge, reloaded with Giulia's order
   in `onGetTemplate()`, put Giulia's order on the gauges after every template refresh (a car notification was
   enough). `onGetTemplate` runs whenever the host wants it: keep state loading out of it.
+* **One switch for drag-and-drop PID order, phone and AA:** `isPidCustomOrderEnabled()` (`:common`, key
+  `pref.pids.custom_order.enabled`, spec `doc/specs/pid-custom-order-setting.md`). The old AA key
+  `pref.aa.virtual_screens.sort_order.enabled` is migrated on every read (old profiles can restore it) - never read it
+  directly. Which dialogs gate dragging on it: `PidDefinitionDialogMode.dragOrderFollowsCustomOrderSetting`.
 
 ### Trip Info screen (AA + phone)
 * Files: `renderer/trip/TripInfoSurfaceRenderer.kt`, `TripInfoDrawer.kt` (layout + `TripInfoLayoutCache`), `TripInfoDetails.kt`; query in `datalogger/.../query/TripInfoQueryStrategy.kt`. There is no class named `TripInfoRenderer`.

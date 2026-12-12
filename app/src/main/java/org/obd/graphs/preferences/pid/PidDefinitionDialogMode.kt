@@ -39,6 +39,11 @@ sealed class PidDefinitionDialogMode {
     val warnsOnSelectAll: Boolean
         get() = this is TripInfo || this is Performance
 
+    // Screens whose PID order is applied only while "Custom PID order" is on (phone Graph / Gauge / Giulia, AA Giulia /
+    // Gauge virtual screens): dragging is offered only then. The other dialogs always keep their drag order.
+    val dragOrderFollowsCustomOrderSetting: Boolean
+        get() = this is Graph || this is Gauge || this is Giulia || this is AA
+
     val isEdit: Boolean
         get() = this is Edit
 

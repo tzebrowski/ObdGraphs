@@ -349,10 +349,8 @@
     <string name="pref.aa.screen.load_last_visited.enabled">Automatically load the previously used screen.</string>
     <string name="pref.aa.display_status_panel">Display status panel</string>
     <string name="pref.aa.connect_dialog.enabled">Display the connection dialog while establishing a connection with the OBD2 adapter</string>
-    <string name="pref.aa.virtual_screens.sort_order.enabled">Enable PIDs sort order</string>
-    <string name="pref.aa.virtual_screens.sort_order.enabled_summary">This is an EXPERIMENTAL feature.\nIt allows you to define the order of PIDs on the screen using drag-and-drop within the PID selection list. Each Giulia and Gauge virtual screen keeps its own order.</string>
-    <string name="pref.pids.custom_order.enabled">Enable custom PID order</string>
-    <string name="pref.pids.custom_order.enabled_summary">This is an EXPERIMENTAL feature.\nApplies the order you set by dragging and dropping PIDs in the PID selection list to the Dashboard, Graph, Gauge, and Giulia screens.</string>
+    <string name="pref.pids.custom_order.enabled">Custom PID order</string>
+    <string name="pref.pids.custom_order.enabled_summary">This is an EXPERIMENTAL feature.\nApplies the order you set by dragging and dropping PIDs in the PID selection list to the Graph, Gauge and Giulia screens and to the Android Auto Giulia and Gauge screens. Each virtual screen keeps its own order. When off, PIDs cannot be dragged in those lists.</string>
 
     <string name="pref.aa.title">Android Auto</string>
 

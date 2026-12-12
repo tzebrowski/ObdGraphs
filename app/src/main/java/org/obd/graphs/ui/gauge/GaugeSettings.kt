@@ -21,6 +21,7 @@ import org.obd.graphs.preferences.Prefs
 import org.obd.graphs.preferences.getS
 import org.obd.graphs.preferences.getStringSet
 import org.obd.graphs.preferences.isEnabled
+import org.obd.graphs.preferences.isPidCustomOrderEnabled
 import org.obd.graphs.renderer.api.GaugeScreenSettings
 import org.obd.graphs.renderer.api.ScreenSettings
 import org.obd.graphs.ui.common.COLOR_RAINBOW_INDIGO
@@ -32,7 +33,7 @@ class GaugeSettings : ScreenSettings {
 
             override fun getGaugeContainerColor(): Int = Prefs.getInt("pref.gauge_background_color", COLOR_RAINBOW_INDIGO)
 
-            override fun isPIDsSortOrderEnabled(): Boolean = Prefs.isEnabled("pref.pids.custom_order.enabled")
+            override fun isPIDsSortOrderEnabled(): Boolean = isPidCustomOrderEnabled()
 
             override fun getPIDsSortOrder(): Map<Long, Int>? =
                 if (isPIDsSortOrderEnabled()) {

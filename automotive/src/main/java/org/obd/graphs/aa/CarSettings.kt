@@ -76,7 +76,6 @@ private data class DataPrefs(val virtualScreenPrefixKey: String,
                              val fontSizeKey: String)
 
 private const val LOG_TAG = "CAR_SETTINGS"
-private const val PREF_AA_SORT_ORDER_ENABLED = "pref.aa.virtual_screens.sort_order.enabled"
 
 class CarSettings(private val carContext: CarContext) : ScreenSettings {
 
@@ -94,7 +93,7 @@ class CarSettings(private val carContext: CarContext) : ScreenSettings {
         override fun getFontSize(): Int = Prefs.getS("${dataPrefs.fontSizeKey}.${getCurrentVirtualScreenId(dataPrefs)}", DEFAULT_FONT_SIZE).toInt()
         override fun setVirtualScreen(id: Int) = setVirtualScreenById(dataPrefs=dataPrefs, screenId=id)
         override fun getVirtualScreen(): Int =  getCurrentVirtualScreenId(dataPrefs)
-        override fun isPIDsSortOrderEnabled(): Boolean = Prefs.getBoolean(PREF_AA_SORT_ORDER_ENABLED, false)
+        override fun isPIDsSortOrderEnabled(): Boolean = isPidCustomOrderEnabled()
         override fun getPIDsSortOrder(): Map<Long, Int>? = sortOrderOf(dataPrefs)
     }
 
@@ -109,7 +108,7 @@ class CarSettings(private val carContext: CarContext) : ScreenSettings {
         override fun getFontSize(): Int = Prefs.getS("${dataPrefs.fontSizeKey}.${getCurrentVirtualScreenId(dataPrefs)}", DEFAULT_FONT_SIZE).toInt()
         override fun setVirtualScreen(id: Int) = setVirtualScreenById(screenId=id, dataPrefs=dataPrefs)
         override fun getVirtualScreen(): Int =  getCurrentVirtualScreenId(dataPrefs)
-        override fun isPIDsSortOrderEnabled(): Boolean = Prefs.getBoolean(PREF_AA_SORT_ORDER_ENABLED, false)
+        override fun isPIDsSortOrderEnabled(): Boolean = isPidCustomOrderEnabled()
         override fun getPIDsSortOrder(): Map<Long, Int>? = sortOrderOf(dataPrefs)
     }
 
@@ -240,7 +239,7 @@ class CarSettings(private val carContext: CarContext) : ScreenSettings {
     // Read on every filter sync, from the screen's own current virtual screen: a single field shared by Giulia and
     // Gauge, reloaded with Giulia's order on every template refresh, put Giulia's order on the gauges.
     private fun sortOrderOf(dataPrefs: DataPrefs): Map<Long, Int>? =
-        if (Prefs.getBoolean(PREF_AA_SORT_ORDER_ENABLED, false)) loadItemsSortOrder(getCurrentVirtualScreen(dataPrefs)) else null
+        if (isPidCustomOrderEnabled()) loadItemsSortOrder(getCurrentVirtualScreen(dataPrefs)) else null
 
     fun isVirtualScreenEnabled(id: Int): Boolean = Prefs.getBoolean("pref.aa.virtual_screens.enabled.$id", true)
 

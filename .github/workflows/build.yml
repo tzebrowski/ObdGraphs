@@ -24,6 +24,15 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
+      # Robolectric downloads its android-all jars (~160 MB each) from Maven Central into ~/.m2, which the
+      # Gradle cache above does not cover: one failed download failed the whole run.
+      - name: Cache Robolectric SDK jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('**/build.gradle') }}
+          restore-keys: robolectric-
+
       - name: Decode Firebase API Key (Production)
         if: env.HAS_SECRETS == 'true'
         run: echo "${{ secrets.GOOGLE_SERVICE_FILE }}" | base64 -di > "app/google-services.json"
