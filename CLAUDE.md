@@ -150,6 +150,10 @@ Locally `mavenLocal()` serves your own ObdMetrics install; CI restores a Gradle 
 `.github/workflows/build.yml`. Check the published jar first: the Sonatype `maven-metadata.xml`
 gives the timestamped jar name; a CI run started before that timestamp cannot see it.
 
+CI caches Robolectric's `android-all` jars (`~/.m2/repository/org/robolectric`, `build.yml`): `setup-java`'s Gradle
+cache does not cover `~/.m2`, so each run re-downloaded ~160 MB per SDK and one failed fetch (`MavenArtifactFetcher`
+... `IOException`) failed the run. That error is a download, not a test: re-run before debugging.
+
 ---
 
 ## 📚 Findings & Architecture Decisions
