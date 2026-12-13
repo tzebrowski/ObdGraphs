@@ -27,6 +27,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.*
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val LOGGER_TAG = "BluetoothClassicConnection"
 private val RFCOMM_UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
@@ -40,6 +41,7 @@ internal class BluetoothClassicConnection(private val deviceAddress: String) : A
     private var input: InputStream? = null
     private var output: OutputStream? = null
     private lateinit var socket: BluetoothSocket
+    private val firstConnect = AtomicBoolean(true)
 
     init {
         Log.i(LOGGER_TAG, "Created instance of BluetoothClassicConnection with devices: $deviceAddress")
@@ -54,12 +56,17 @@ internal class BluetoothClassicConnection(private val deviceAddress: String) : A
     }
 
     override fun connect() {
+        val isFirstConnect = firstConnect.getAndSet(false)
         try {
             connectToDevice()
         } catch (e: IOException) {
             Log.e(LOGGER_TAG, "Failed to connect to the device: $deviceAddress: ${e.message}")
-            // Same as BleConnection: ObdMetrics only logs what connect() throws.
-            sendBroadcastEvent(DATA_LOGGER_ERROR_CONNECT_EVENT)
+            // Same as BleConnection: ObdMetrics only logs what the first connect() throws. Later
+            // calls are its reconnects, whose failures go through its error policy: a toast for
+            // each of them would repeat up to the configured number of reconnects.
+            if (isFirstConnect) {
+                sendBroadcastEvent(DATA_LOGGER_ERROR_CONNECT_EVENT)
+            }
             throw e
         }
     }
