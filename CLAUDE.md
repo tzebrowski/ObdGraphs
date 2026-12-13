@@ -659,6 +659,11 @@ cache does not cover `~/.m2`, so each run re-downloaded ~160 MB per SDK and one 
   logs whatever `connect()` throws, leaving `connector` null and `CommandLoop` spinning — the UI
   shows "connecting" forever. `BleConnection` sends `DATA_LOGGER_BLE_NOT_REACHABLE` (no adapter
   answered) or `DATA_LOGGER_ERROR_CONNECT_EVENT` (discovery/profile failure) itself.
+* **A failed FIRST connect is stopped by the app, any transport** (`FirstConnectFailureGuard`, `WorkflowOrchestrator.start`,
+  spec `doc/specs/connect-failure-recovery.md`). ObdMetrics swallows it and stays Connecting forever: an endless AA
+  spinner and a phone overlay "timeout". Later `connect()` calls are ObdMetrics' reconnects; leave them to its error policy.
+  Classic retries quick refusals (`connectWithRetry`: 3 × 1 s, no retry after a ≥ 4 s page timeout). vLinker MS
+  sometimes refuses RFCOMM within ~40 ms ("read failed, socket might closed or timeout, read ret: -1").
 
 ### Trip files (`:datalogger/.../bl/trip/`)
 * A trip records to `trip-<profile>-<startTs>.jsonl` and is renamed with its length

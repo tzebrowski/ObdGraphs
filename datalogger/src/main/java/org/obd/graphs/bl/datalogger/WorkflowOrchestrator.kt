@@ -23,6 +23,8 @@ import android.util.Log
 import androidx.lifecycle.LifecycleOwner
 import org.obd.graphs.*
 import org.obd.graphs.bl.datalogger.connectors.ConnectionManager
+import org.obd.graphs.bl.datalogger.connectors.FirstConnectFailureGuard
+import org.obd.graphs.getContext
 import org.obd.graphs.bl.datalogger.dtc.DtcActionQueue
 import org.obd.graphs.bl.datalogger.dtc.DtcRequest
 import org.obd.graphs.bl.datalogger.dtc.DtcScanKind
@@ -301,6 +303,14 @@ internal class WorkflowOrchestrator internal constructor() {
             Log.e(LOG_TAG, "Failed to stop the workflow", e)
         }
     }
+    // ObdMetrics swallows a failed first connect and would stay Connecting forever (AA spinner,
+    // phone overlay timeout). Stopping through the service also ends its foreground state, as a
+    // user's stop does. Runs on ObdMetrics' workflow thread: the stop itself goes via the service.
+    private fun onConnectFailed(e: Throwable) {
+        Log.e(LOG_TAG, "Failed to connect to the adapter, stopping the workflow: ${e.message}")
+        getContext()?.let { withDataLogger(it) { stop() } }
+    }
+
     fun start(query: Query) {
         runAsync (wait=false) {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
@@ -316,6 +326,7 @@ internal class WorkflowOrchestrator internal constructor() {
             val init = init()
 
             ConnectionManager.obtain(pidDefinitionRegistry(), dataLoggerQuery, adjustments, init)
+                ?.let { FirstConnectFailureGuard(it, ::onConnectFailed) }
                 ?.run {
                     val status = workflow.start(this, dataLoggerQuery, init, adjustments)
                     Log.i(
