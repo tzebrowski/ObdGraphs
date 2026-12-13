@@ -28,7 +28,7 @@ connect fails on any transport. ObdMetrics is unchanged.
 | Classic connect fails on every attempt, or a page timeout (adapter off / out of range, ≥ 4 s) | Hang | "Connect error" toast, workflow stopped (AA leaves the spinner, overlay closes) |
 | Adapter not bonded any more | Silent: null streams, hang | Same as a failed connect |
 | BLE / Wi-Fi / USB first connect fails | Hang (BLE toasted, but stayed Connecting) | Workflow stopped |
-| Connect failure during ObdMetrics' reconnect in a running session | ObdMetrics error policy | Unchanged |
+| Connect failure during ObdMetrics' reconnect in a running session | ObdMetrics error policy | Unchanged; Classic shows no "connect error" toast for it |
 
 ## Settings / keys touched
 
@@ -44,8 +44,10 @@ None.
     failure and rethrows it. Later `connect()` calls are ObdMetrics' reconnects
     (`Connector.create`), which its error policy handles.
 - `BluetoothClassicConnection`: a new socket for each attempt, with the failed one closed. It
-  throws when the device is not bonded or the socket is not connected. `connect()` broadcasts
-  `DATA_LOGGER_ERROR_CONNECT_EVENT`, as `BleConnection` already did.
+  throws when the device is not bonded or the socket is not connected. Only the first `connect()`
+  broadcasts `DATA_LOGGER_ERROR_CONNECT_EVENT`, as `BleConnection` already did. Later calls are
+  ObdMetrics' reconnects (`Connector.create`), and a toast for each of them would repeat up to
+  the configured number of reconnects.
 - `WorkflowOrchestrator.start`: wraps the connection in the guard. `onConnectFailed` stops the
   logger through the service (`withDataLogger { stop() }`), the same path as a user's stop.
   ObdMetrics' `stop` cancels the workflow task, and its `finally` calls `onStopped`, which sets
@@ -66,6 +68,10 @@ Nothing is stored. Routines (`executeRoutine`) are not wrapped and behave as bef
 - the guard reports a failed first connect and rethrows it;
 - the guard does not report a failed reconnect;
 - the guard delegates streams, reconnect and close.
+
+`BluetoothClassicConnectionTest` (`:datalogger`):
+- a failed first connect broadcasts the connect error;
+- failed reconnects do not repeat it. This test fails against the first version of the fix.
 
 ## Risks and verification checklist
 
