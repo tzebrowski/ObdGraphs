@@ -665,6 +665,11 @@ cache does not cover `~/.m2`, so each run re-downloaded ~160 MB per SDK and one 
   and never toast them (a connection's own error broadcast fires on its first `connect()` only).
   Classic retries quick refusals (`connectWithRetry`: 3 × 1 s, no retry after a ≥ 4 s page timeout). vLinker MS
   sometimes refuses RFCOMM within ~40 ms ("read failed, socket might closed or timeout, read ret: -1").
+* **ObdMetrics never closes the connector on a graceful stop** (only on a forced one, or before a reconnect;
+  nothing calls `ConnectionManager.close()`). The app does it: `WorkflowOrchestrator` holds the started connection in
+  `ActiveConnection` (on `STARTED` only - a rejected start must not close the running one) and releases it in
+  `onStopped`. Symptom when missing: `BluetoothSocket.finalize` → "IOException: socket not created" in logcat.
+  Spec `doc/specs/connection-close-on-stop.md`.
 
 ### Trip files (`:datalogger/.../bl/trip/`)
 * A trip records to `trip-<profile>-<startTs>.jsonl` and is renamed with its length
