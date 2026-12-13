@@ -19,7 +19,10 @@ package org.obd.graphs.bl.datalogger.connectors
 import android.bluetooth.BluetoothSocket
 import android.util.Log
 import org.obd.graphs.Network
+import org.obd.graphs.bl.datalogger.DATA_LOGGER_ERROR_CONNECT_EVENT
+import org.obd.graphs.sendBroadcastEvent
 import org.obd.metrics.transport.AdapterConnection
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.*
@@ -51,7 +54,14 @@ internal class BluetoothClassicConnection(private val deviceAddress: String) : A
     }
 
     override fun connect() {
-        connectToDevice()
+        try {
+            connectToDevice()
+        } catch (e: IOException) {
+            Log.e(LOGGER_TAG, "Failed to connect to the device: $deviceAddress: ${e.message}")
+            // Same as BleConnection: ObdMetrics only logs what connect() throws.
+            sendBroadcastEvent(DATA_LOGGER_ERROR_CONNECT_EVENT)
+            throw e
+        }
     }
 
     override fun close() {
@@ -80,32 +90,35 @@ internal class BluetoothClassicConnection(private val deviceAddress: String) : A
                 "Found bounded connections, size: ${Network.bluetoothAdapter()?.bondedDevices?.size}"
             )
 
-            resolveBluetoothDevice(deviceAddress, requireBonded = true)?.let { adapter ->
-                Log.i(
-                    LOGGER_TAG,
-                    "Opening connection to bounded device: ${adapter.name}"
-                )
-                socket =
-                    adapter.createRfcommSocketToServiceRecord(RFCOMM_UUID)
-                socket.connect()
-                Log.i(LOGGER_TAG, "Doing socket connect for: ${adapter.name}")
+            val adapter =
+                resolveBluetoothDevice(deviceAddress, requireBonded = true)
+                    ?: throw IOException("Bluetooth Classic adapter $deviceAddress is not bonded")
 
-                if (socket.isConnected) {
-                    Log.i(
-                        LOGGER_TAG,
-                        "Successfully established connection for: ${adapter.name}"
-                    )
-                    input = socket.inputStream
-                    output = socket.outputStream
-                    Log.i(
-                        LOGGER_TAG,
-                        "Successfully opened  the sockets to device: ${adapter.name}"
-                    )
+            connectWithRetry(
+                onRetry = { attempt, e ->
+                    Log.w(LOGGER_TAG, "Connect attempt $attempt to ${adapter.name} failed: ${e.message}. Retrying.")
+                }
+            ) { attempt ->
+                Log.i(LOGGER_TAG, "Opening connection to bounded device: ${adapter.name}, attempt $attempt")
+                // A socket whose connect() failed cannot be reused: every attempt gets a new one.
+                val candidate = adapter.createRfcommSocketToServiceRecord(RFCOMM_UUID)
+                socket = candidate
+                try {
+                    candidate.connect()
+                    if (!candidate.isConnected) throw IOException("Socket to ${adapter.name} is not connected")
+                } catch (e: IOException) {
+                    candidate.closeQuietly()
+                    throw e
                 }
             }
+
+            input = socket.inputStream
+            output = socket.outputStream
+            Log.i(LOGGER_TAG, "Successfully opened the sockets to device: ${adapter.name}")
         } catch (e: SecurityException) {
             Log.e(LOGGER_TAG, "Failed to obtain BT Permissions", e)
             Network.requestBluetoothPermissions()
+            throw IOException("Missing Bluetooth permissions", e)
         }
     }
 }
