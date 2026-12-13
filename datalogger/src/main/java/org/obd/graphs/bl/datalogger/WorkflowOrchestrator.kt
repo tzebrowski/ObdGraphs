@@ -22,6 +22,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.lifecycle.LifecycleOwner
 import org.obd.graphs.*
+import org.obd.graphs.bl.datalogger.connectors.ActiveConnection
 import org.obd.graphs.bl.datalogger.connectors.ConnectionManager
 import org.obd.graphs.bl.datalogger.connectors.FirstConnectFailureGuard
 import org.obd.graphs.getContext
@@ -92,6 +93,9 @@ internal class WorkflowOrchestrator internal constructor() {
 
     internal val eventsReceiver = EventsReceiver()
     private val metricsObserver = MetricsObserver().apply { observe(EngineStateTracker) }
+
+    // ObdMetrics never closes the connector on a graceful stop: the app closes it in onStopped.
+    private val activeConnection = ActiveConnection { Log.w(LOG_TAG, "Failed to close the connection: ${it.message}") }
 
     private var lifecycle = object : Lifecycle {
 
@@ -232,6 +236,7 @@ internal class WorkflowOrchestrator internal constructor() {
             dtcActions.reset()
 
             status = WorkflowStatus.Disconnected
+            activeConnection.release()
 
             Log.i(
                 LOG_TAG,
@@ -329,6 +334,8 @@ internal class WorkflowOrchestrator internal constructor() {
                 ?.let { FirstConnectFailureGuard(it, ::onConnectFailed) }
                 ?.run {
                     val status = workflow.start(this, dataLoggerQuery, init, adjustments)
+                    // A rejected start never uses this connection, and must not close the running one.
+                    if (status == WorkflowExecutionStatus.STARTED) activeConnection.hold(this)
                     Log.i(
                         LOG_TAG,
                         "Collecting process started. Strategy: ${query.getStrategy()}. Status=$status"
