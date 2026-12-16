@@ -1,6 +1,7 @@
 # Spec: Screen extension settings and query rate
 
 2026-12-07 · branch `feat/extension-settings` · Status: implemented, live check on a phone pending
+2026-12-16 · branch `feat/extension-settings-shortcut` · settings reachable from the menus, rate change applied on return to the screen
 
 ## Summary
 
@@ -22,6 +23,8 @@ Auto (same query). Built-in screens and builds without extensions are unchanged.
 | Extension query, command frequency | adapter setting | `ScreenExtension.commandFrequency()` when it returns a positive value, else the adapter setting |
 | Other queries (dashboard, drag racing, …) | as before | unchanged |
 | Settings > Views | built-in views only | plus one entry per extension whose `preferences()` is not null, titled with its `title()` |
+| Left drawer, extension's section | the screen only | plus **Settings** when `preferences()` is not null, like the built-in views |
+| Bottom bar menu, View configuration, on an extension screen | root settings | the extension's settings (root when it has none) |
 | Opening that entry | – | the extension's own settings screen (its XML), values in the default shared preferences |
 
 ## Settings / keys touched
@@ -59,13 +62,17 @@ No stored value is added by ObdGraphs itself.
 * `:app` `preferences/ExtensionPreferences.kt` (keys), `PreferencesFragment`: `pref.views` gets the entries
   (`addExtensionEntries()`); key `pref.extension.<id>` inflates the extension's XML (`setExtensionPreferences()`),
   title = the extension's title; an extension no longer in the build falls back to the root settings screen.
+* Menu access: drawer item ids `0xE20000 + id` (`ExtensionMenus.settingsMenuItemId`), added in `Navigation.kt`;
+  `NavigationRouter` opens `pref.extension.<id>` for them and for View configuration on `nav_extension`.
+* `Query.isSameAs()` (PIDs and rate) decides in `WorkflowOrchestrator.isSameQuery` whether a query is re-sent.
 * Extension modules use plain androidx.preference widgets (the app's `ExtendedSeekBar` etc. live in `:app`).
 
 ## Backward compatibility
 
 Defaults keep every existing extension as it was (no rate, no settings). Nothing stored changes meaning.
-A rate change made while the extension's screen is shown applies the next time its query is sent (screen
-reopened or adapter reconnected): `updateQuery` skips a query with the same PIDs.
+A rate change applies when the extension's screen is opened again (returning from its settings is enough).
+Until 2026-12-16 `updateQuery` compared PIDs only, so screen > settings > screen kept the old rate until another
+screen's query ran or the adapter reconnected.
 
 ## Tests
 
@@ -73,7 +80,9 @@ reopened or adapter reconnected): `updateQuery` skips a query with the same PIDs
   setting); null and 0 fall back to the adapter setting; two extension queries keep their own rates; drag racing
   still gets its own setting.
 * `:datalogger` `QueryStrategyOrchestratorTest`: PIDs and rate per query (collector updates don't change them), the
-  rate follows the current strategy, a serialized query keeps both.
+  rate follows the current strategy, a serialized query keeps both;
+  same PIDs at another rate is not the same query.
+* `:app` `ExtensionMenusTest`: settings item ids map back to the extension and are not taken for its screen item.
 * `:screen_behavior` `ScreenBehaviorControllerTest`: the fake extension's PIDs and rate reach its query.
 * `:app` `ExtensionPreferencesTest`: settings keys map back to extension ids; other keys don't.
 
@@ -81,6 +90,8 @@ reopened or adapter reconnected): `updateQuery` skips a query with the same PIDs
 
 - [x] Unit suites above pass; `:app` compiles with an extension module providing settings.
 - [ ] Phone: Settings > Views lists the extension; its screen opens, values persist, back navigation works.
+- [ ] Phone: the drawer's Settings item and View configuration open the extension's settings.
+- [ ] Car: lower the rate in the settings while connected, go back: logcat shows "Query update finished", not "same query".
 - [ ] Car: the extension's query runs at its rate (adapter log / sample interval), other screens at theirs.
 - [ ] Theme: the extension's androidx widgets look like the app's.
 

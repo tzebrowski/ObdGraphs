@@ -479,7 +479,7 @@ internal class WorkflowOrchestrator internal constructor() {
     fun runningQuery(): Query? = if (::currentQuery.isInitialized) currentQuery else null
 
     fun isSameQuery(query: Query) =
-        ::currentQuery.isInitialized && query.getIDs() == currentQuery.getIDs()
+        ::currentQuery.isInitialized && query.isSameAs(currentQuery)
 
     fun isDTCEnabled(): Boolean = workflow.pidRegistry.findBy(PIDsGroup.DTC_READ).isNotEmpty()
 

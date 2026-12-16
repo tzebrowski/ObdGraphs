@@ -36,13 +36,16 @@ import org.obd.graphs.preferences.PREFERENCE_SCREEN_KEY_TRIP_INFO
 import org.obd.graphs.preferences.PREF_GAUGE_TRIPS
 import org.obd.graphs.preferences.PREF_TRIP_LOGS
 import org.obd.graphs.preferences.Prefs
+import org.obd.graphs.preferences.extensionPreferencesKey
 import org.obd.graphs.preferences.getS
 import org.obd.graphs.preferences.getStringSet
 import org.obd.graphs.preferences.isEnabled
 import org.obd.graphs.preferences.updateInt
+import org.obd.graphs.renderer.api.ScreenExtensions
 import org.obd.graphs.ui.extension.ARG_SCREEN_EXTENSION_ID
 import org.obd.graphs.ui.extension.PREF_SCREEN_EXTENSION_LAST
 import org.obd.graphs.ui.extension.extensionIdOfMenuItem
+import org.obd.graphs.ui.extension.extensionIdOfSettingsMenuItem
 import org.obd.graphs.ui.gauge.gaugeVirtualScreenPreferences
 import org.obd.graphs.ui.giulia.giuliaVirtualScreenPreferences
 
@@ -164,7 +167,10 @@ internal object NavigationRouter {
                 navigateToPreferences(activity)
             }
 
-            else -> extensionIdOfMenuItem(itemId)?.let { navigateToExtension(it) } ?: false
+            else ->
+                extensionIdOfMenuItem(itemId)?.let { navigateToExtension(it) }
+                    ?: extensionIdOfSettingsMenuItem(itemId)?.let { navigateToPreferencesScreen(extensionPreferencesKey(it)) }
+                    ?: false
         }
 
     fun navigateToPreferences(activity: Activity): Boolean =
@@ -177,9 +183,17 @@ internal object NavigationRouter {
                 R.id.nav_drag_racing -> "pref.drag_racing"
                 R.id.nav_performance -> "pref.performance"
                 R.id.nav_trip_info -> "pref.trip_info"
+                R.id.nav_extension -> currentExtensionPreferencesKey() ?: "pref.root"
                 else -> "pref.root"
             }
         )
+
+    // The extension on screen is the one shown last; null when it has no settings.
+    private fun currentExtensionPreferencesKey(): String? =
+        ScreenExtensions
+            .find(Prefs.getInt(PREF_SCREEN_EXTENSION_LAST, -1))
+            ?.takeIf { it.preferences() != null }
+            ?.let { extensionPreferencesKey(it.identity.id()) }
 
     fun navigateToPIDsPreferences(activity: Activity): Boolean {
         val screenId =

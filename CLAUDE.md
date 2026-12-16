@@ -224,7 +224,9 @@ cache does not cover `~/.m2`, so each run re-downloaded ~160 MB per SDK and one 
 * `commandFrequency()` = the extension query's pause rate (1000/value ms between rounds). Per-query state lives IN
   the `Query` (`setExtension`, `QueryStrategy.commandFrequency()`, read by `AdjustmentsStrategy.findAdjustmentFor(query)`),
   never in a global: phone and AA have separate queries and the service gets a serialized copy; `preferences()` = a one-level settings XML listed under Settings > Views (key
-  `pref.extension.<id>`). Spec `doc/specs/screen-extension-settings.md`.
+  `pref.extension.<id>`), also in the left drawer and View configuration. Spec `doc/specs/screen-extension-settings.md`.
+  `updateQuery` skips a running query only if PIDs *and* rate match (`Query.isSameAs`): comparing PIDs alone ignored a
+  rate changed in the settings until a reconnect.
 * `SurfaceRendererFragment`'s screen/settings are overridable properties and `renderingThread` is lazy: an
   extension fragment learns its screen only from its arguments, after construction.
 

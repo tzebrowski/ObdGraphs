@@ -35,6 +35,10 @@ interface Query : java.io.Serializable {
 
     /** Command frequency the current strategy asks for, null = the adapter setting. */
     fun getCommandFrequency(): Long?
+
+    /** True when [other] polls the same PIDs at the same rate, so the running query need not be replaced. */
+    fun isSameAs(other: Query): Boolean = getIDs() == other.getIDs() && getCommandFrequency() == other.getCommandFrequency()
+
     companion object {
         fun instance(queryStrategyType: QueryStrategyType = QueryStrategyType.SHARED_QUERY): Query = QueryStrategyOrchestrator().apply {
             setStrategy(queryStrategyType)
