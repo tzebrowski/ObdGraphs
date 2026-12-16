@@ -39,6 +39,7 @@ import org.obd.graphs.ui.common.COLOR_CARDINAL
 import org.obd.graphs.ui.common.COLOR_PHILIPPINE_GREEN
 import org.obd.graphs.ui.extension.PREF_SCREEN_EXTENSION_LAST
 import org.obd.graphs.ui.extension.drawerMenuItemId
+import org.obd.graphs.ui.extension.settingsMenuItemId
 import org.obd.graphs.ui.extension.viewsMenuItemId
 
 private fun phoneExtensions() = ScreenExtensions.all().filter { it.phone() }
@@ -111,10 +112,16 @@ internal fun MainActivity.setupNavigationBar() {
                 val id = ext.identity.id()
                 if (findItem(drawerMenuItemId(id)) == null) {
                     val title = ext.title(this@setupNavigationBar)
-                    addSubMenu(title)
+                    val subMenu = addSubMenu(title)
+                    subMenu
                         .add(Menu.NONE, drawerMenuItemId(id), Menu.NONE, title)
                         .setIcon(ext.icon)
                         .isCheckable = true
+                    if (ext.preferences() != null) {
+                        subMenu
+                            .add(Menu.NONE, settingsMenuItemId(id), Menu.NONE, R.string.pref_settings)
+                            .isCheckable = true
+                    }
                 }
             }
         }

@@ -30,6 +30,15 @@ class ExtensionMenusTest {
     }
 
     @Test
+    fun `a settings item is not mistaken for the item that shows the screen`() {
+        assertEquals(100, extensionIdOfSettingsMenuItem(settingsMenuItemId(100)))
+        assertNull(extensionIdOfMenuItem(settingsMenuItemId(100)))
+        assertNull(extensionIdOfSettingsMenuItem(drawerMenuItemId(100)))
+        assertNull(extensionIdOfSettingsMenuItem(viewsMenuItemId(100)))
+        assertNull(extensionIdOfSettingsMenuItem(0x7f0a0123))
+    }
+
+    @Test
     fun `resource ids are not extension items`() {
         assertNull(extensionIdOfMenuItem(0x7f0a0123))
         assertNull(extensionIdOfMenuItem(0))

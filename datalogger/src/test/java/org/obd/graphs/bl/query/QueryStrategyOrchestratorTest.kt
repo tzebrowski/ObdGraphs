@@ -21,7 +21,9 @@ import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -205,5 +207,18 @@ class QueryStrategyOrchestratorTest : TestSetup() {
         assertEquals(QueryStrategyType.EXTENSION_QUERY, copy.getStrategy())
         assertEquals(setOf(1L, 2L), copy.getIDs())
         assertEquals(20L, copy.getCommandFrequency())
+    }
+
+    // Compared by PIDs alone, a rate changed in the screen's settings was skipped until a reconnect.
+    @Test
+    fun `a query with the same PIDs but another rate is not the same`() {
+        fun extension(
+            pids: Set<Long>,
+            rate: Long?
+        ) = QueryStrategyOrchestrator().setStrategy(QueryStrategyType.EXTENSION_QUERY).setExtension(pids, rate)
+
+        assertTrue(extension(setOf(1L, 2L), 6).isSameAs(extension(setOf(1L, 2L), 6)))
+        assertFalse(extension(setOf(1L, 2L), 6).isSameAs(extension(setOf(1L, 2L), 20)))
+        assertFalse(extension(setOf(1L, 2L), 6).isSameAs(extension(setOf(1L), 6)))
     }
 }

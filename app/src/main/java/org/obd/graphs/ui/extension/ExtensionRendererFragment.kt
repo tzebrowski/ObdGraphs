@@ -16,6 +16,7 @@
  */
 package org.obd.graphs.ui.extension
 
+import android.os.Bundle
 import org.obd.graphs.R
 import org.obd.graphs.preferences.Prefs
 import org.obd.graphs.renderer.api.Identity
@@ -30,10 +31,17 @@ const val ARG_SCREEN_EXTENSION_ID = "screen.extension.id"
 /** The extension shown last; read when the destination is restored without arguments (last visited screen). */
 const val PREF_SCREEN_EXTENSION_LAST = "pref.navigation.screen_extension.last"
 
+/**
+ * The extension a destination with [arguments] shows. The arguments come first: after Back the extension on screen
+ * is not the one opened last.
+ */
+internal fun shownExtensionId(arguments: Bundle?): Int =
+    arguments?.getInt(ARG_SCREEN_EXTENSION_ID, -1)?.takeIf { it >= 0 } ?: Prefs.getInt(PREF_SCREEN_EXTENSION_LAST, -1)
+
 /** One destination for every [ScreenExtension]; which one comes from [ARG_SCREEN_EXTENSION_ID]. */
 internal class ExtensionRendererFragment : SurfaceRendererFragment(R.layout.fragment_extension) {
     private val extension: ScreenExtension by lazy {
-        val id = arguments?.getInt(ARG_SCREEN_EXTENSION_ID, -1)?.takeIf { it >= 0 } ?: Prefs.getInt(PREF_SCREEN_EXTENSION_LAST, -1)
+        val id = shownExtensionId(arguments)
         ScreenExtensions.find(id) ?: throw IllegalStateException("No screen extension with id $id")
     }
 
