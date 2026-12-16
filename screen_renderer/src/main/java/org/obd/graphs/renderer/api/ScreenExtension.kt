@@ -68,8 +68,9 @@ interface ScreenExtension {
 
     /**
      * XML resource of the screen's settings (a `PreferenceScreen` of androidx.preference), or null for none.
-     * Listed under Settings > Views by the screen's title; values go to the app's default shared preferences. One
-     * level only (categories, no nested `PreferenceScreen`): a nested screen is looked up in the app's own XML.
+     * Listed under Settings > Views by the screen's title, and opened from the phone's left drawer and View
+     * configuration; values go to the app's default shared preferences. One level only (categories, no
+     * nested `PreferenceScreen`): a nested screen is looked up in the app's own XML.
      */
     fun preferences(): Int? = null
 

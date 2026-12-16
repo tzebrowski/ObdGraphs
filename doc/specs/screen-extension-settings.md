@@ -64,6 +64,8 @@ No stored value is added by ObdGraphs itself.
   title = the extension's title; an extension no longer in the build falls back to the root settings screen.
 * Menu access: drawer item ids `0xE20000 + id` (`ExtensionMenus.settingsMenuItemId`), added in `Navigation.kt`;
   `NavigationRouter` opens `pref.extension.<id>` for them and for View configuration on `nav_extension`.
+  The extension on screen comes from the destination's arguments (`shownExtensionId`), the last opened one is only
+  the fallback: after Back they differ.
 * `Query.isSameAs()` (PIDs and rate) decides in `WorkflowOrchestrator.isSameQuery` whether a query is re-sent.
 * Extension modules use plain androidx.preference widgets (the app's `ExtendedSeekBar` etc. live in `:app`).
 
@@ -83,6 +85,7 @@ screen's query ran or the adapter reconnected.
   rate follows the current strategy, a serialized query keeps both;
   same PIDs at another rate is not the same query.
 * `:app` `ExtensionMenusTest`: settings item ids map back to the extension and are not taken for its screen item.
+* `:app` `ShownExtensionTest`: the destination's argument wins over the extension opened last; without it, the last one.
 * `:screen_behavior` `ScreenBehaviorControllerTest`: the fake extension's PIDs and rate reach its query.
 * `:app` `ExtensionPreferencesTest`: settings keys map back to extension ids; other keys don't.
 

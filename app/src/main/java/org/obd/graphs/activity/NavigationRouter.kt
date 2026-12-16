@@ -20,6 +20,7 @@ import android.app.Activity
 import android.content.Context
 import android.util.Log
 import androidx.core.os.bundleOf
+import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import org.obd.graphs.R
 import org.obd.graphs.bl.trip.RESERVED_SCREEN_ID
@@ -46,6 +47,7 @@ import org.obd.graphs.ui.extension.ARG_SCREEN_EXTENSION_ID
 import org.obd.graphs.ui.extension.PREF_SCREEN_EXTENSION_LAST
 import org.obd.graphs.ui.extension.extensionIdOfMenuItem
 import org.obd.graphs.ui.extension.extensionIdOfSettingsMenuItem
+import org.obd.graphs.ui.extension.shownExtensionId
 import org.obd.graphs.ui.gauge.gaugeVirtualScreenPreferences
 import org.obd.graphs.ui.giulia.giuliaVirtualScreenPreferences
 
@@ -183,15 +185,15 @@ internal object NavigationRouter {
                 R.id.nav_drag_racing -> "pref.drag_racing"
                 R.id.nav_performance -> "pref.performance"
                 R.id.nav_trip_info -> "pref.trip_info"
-                R.id.nav_extension -> currentExtensionPreferencesKey() ?: "pref.root"
+                R.id.nav_extension -> currentExtensionPreferencesKey(activity) ?: "pref.root"
                 else -> "pref.root"
             }
         )
 
-    // The extension on screen is the one shown last; null when it has no settings.
-    private fun currentExtensionPreferencesKey(): String? =
+    // Null when the extension on screen has no settings.
+    private fun currentExtensionPreferencesKey(activity: Activity): String? =
         ScreenExtensions
-            .find(Prefs.getInt(PREF_SCREEN_EXTENSION_LAST, -1))
+            .find(shownExtensionId(getNavController(activity)?.currentBackStackEntry?.arguments))
             ?.takeIf { it.preferences() != null }
             ?.let { extensionPreferencesKey(it.identity.id()) }
 
@@ -287,11 +289,13 @@ internal object NavigationRouter {
         return false
     }
 
-    private fun getCurrentScreenId(activity: Activity): Int {
+    private fun getCurrentScreenId(activity: Activity): Int = getNavController(activity)?.currentDestination?.id ?: -1
+
+    private fun getNavController(activity: Activity): NavController? {
         val navHostFragment =
             (activity as MainActivity)
                 .supportFragmentManager
                 .findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
-        return navHostFragment?.navController?.currentDestination?.id ?: -1
+        return navHostFragment?.navController
     }
 }
