@@ -674,6 +674,11 @@ cache does not cover `~/.m2`, so each run re-downloaded ~160 MB per SDK and one 
   `ActiveConnection` (on `STARTED` only - a rejected start must not close the running one) and releases it in
   `onStopped`. Symptom when missing: `BluetoothSocket.finalize` → "IOException: socket not created" in logcat.
   Spec `doc/specs/connection-close-on-stop.md`.
+* **After the reconnect retries run out, `onStopped` must still follow `onError`.** ObdMetrics' `onError` only sets
+  each worker's stop flag; `ConnectorResponseDecoder` sat in a blocking `takeFirst()` on an empty response buffer, so
+  `invokeAll` never returned: no `onStopped` (trip unsaved, status `Connected`, next start `REJECTED` until Stop).
+  Fixed in ObdMetrics `fix/decoder-stops-on-error` (bounded `pollFirst`). Check a link-loss run in logcat for
+  `Completed decoder thread.` → `Stopping the Workflow task.` → `Collecting process is completed.`
 
 ### Trip files (`:datalogger/.../bl/trip/`)
 * A trip records to `trip-<profile>-<startTs>.jsonl` and is renamed with its length
